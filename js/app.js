@@ -144,7 +144,7 @@
         '        <nav class="hide-sm" style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="color:var(--text-muted)">e-SURAT</span><span style="color:var(--outline)">&gt;</span><span id="page-title" style="color:var(--primary);font-weight:600">Dashboard</span></nav>' +
         '        <div class="hide-sm" style="position:relative;margin-left:10px">' +
         '          <span style="position:absolute;left:10px;top:9px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
-        '          <input id="tb-global-search" class="tb-search" placeholder="Search documents, QR, users..." type="text">' +
+        '          <input id="tb-global-search" name="esurat_global_q" autocomplete="off" data-lpignore="true" class="tb-search" placeholder="Search documents, QR, users..." type="search">' +
         '        </div>' +
         '      </div>' +
         '      <div style="display:flex;align-items:center;gap:10px">' +

@@ -176,7 +176,7 @@
         ctx.el.innerHTML =
           '<div class="glass-card">' +
           '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
-          '    <input id="sm-q" class="input" placeholder="Cari pengirim / perihal..." style="max-width:300px">' +
+          '    <input id="sm-q" name="sm_search" autocomplete="off" class="input" placeholder="Cari pengirim / perihal..." style="max-width:300px">' +
           '    <button class="btn btn-primary" id="sm-add">' + window.svgIcon('plus') + ' Tambah Surat Masuk</button>' +
           '  </div>' +
           '  <div class="tbl-wrap"><table><thead><tr><th>Agenda</th><th>Tanggal</th><th>Pengirim</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sm-tb"></tbody></table></div>' +
@@ -277,7 +277,7 @@
           body.innerHTML =
             '<div class="glass-card">' +
             '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
-            '    <input id="sk-q" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
+            '    <input id="sk-q" name="sk_search" autocomplete="off" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
             '    <button class="btn btn-primary" id="sk-add">' + window.svgIcon('plus') + ' Terbitkan Surat Keluar</button>' +
             '  </div>' +
             '  <div class="tbl-wrap"><table><thead><tr><th>Nomor Surat</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sk-tb"></tbody></table></div>' +
@@ -518,13 +518,14 @@
           '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px">' +
           '    <h2 style="margin:0;font-size:1rem">Daftar Surat Jalan Massal (Batch)</h2>' +
           '    <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '      <button class="btn btn-ghost btn-sm" id="sj-print-batch">' + window.svgIcon('print') + ' Print Batch / Mail Merge</button>' +
           '      <button class="btn btn-secondary btn-sm" id="sj-tpl-btn">' + window.svgIcon('download') + ' Form Template Excel (Opsional)</button>' +
           '      <button class="btn btn-primary" id="sj-new">' + window.svgIcon('plus') + ' Buat Batch Surat Jalan</button>' +
           '    </div>' +
           '  </div>' +
-          '  <div class="tbl-wrap"><table><thead><tr><th>Nomor SJ</th><th>Tanggal</th><th>Penerima</th><th>Status</th><th>Cetak</th><th>Aksi</th></tr></thead><tbody>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th style="width:36px"><input type="checkbox" id="sj-chk-all" title="Pilih Semua"></th><th>Nomor SJ</th><th>Tanggal</th><th>Penerima</th><th>Status</th><th>Cetak</th><th>Aksi</th></tr></thead><tbody>' +
           sjs.map(function (r) {
-            return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor_sj) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.penerima) + '</td><td>' + badgeStatus(r.status) + '</td><td>' + (r.cetak_count || 0) + 'x</td>' +
+            return '<tr><td><input type="checkbox" class="sj-row-chk" value="' + esc(r.id) + '"></td><td><strong style="font-family:monospace">' + esc(r.nomor_sj) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.penerima) + '</td><td>' + badgeStatus(r.status) + '</td><td>' + (r.cetak_count || 0) + 'x</td>' +
               '<td><div style="display:flex;gap:6px">' +
               '<button class="btn btn-secondary btn-sm" data-view-sj="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
               '<button class="btn btn-ghost btn-sm" data-cetak="' + esc(r.id) + '" title="Cetak Resi 58mm">' + window.svgIcon('print') + '</button>' +
@@ -533,6 +534,45 @@
           }).join('') +
           '  </tbody></table></div>' +
           '</div>';
+
+        ctx.on('change', '#sj-chk-all', function (e, el) {
+          ctx.el.querySelectorAll('.sj-row-chk').forEach(function (c) { c.checked = el.checked; });
+        });
+        ctx.on('click', '#sj-print-batch', function () {
+          var selIds = [];
+          ctx.el.querySelectorAll('.sj-row-chk:checked').forEach(function (c) { selIds.push(c.value); });
+          var targets = selIds.length ? sjs.filter(function (x) { return selIds.indexOf(x.id) > -1; }) : sjs;
+          if (!targets.length) return window.toast('Belum ada Surat Jalan untuk dicetak.', 'err');
+
+          var pagesHtml = targets.map(function (sj, idx) {
+            var items = []; try { items = JSON.parse(sj.items_json || '[]'); } catch (ex) {}
+            return '<div style="padding:24px;background:#fff;color:#000;font-family:Inter,sans-serif;' + (idx < targets.length - 1 ? 'page-break-after:always;' : '') + '">' +
+              '<div style="border-bottom:2px solid #0F2434;padding-bottom:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">' +
+              '  <div><h2 style="margin:0;font-size:18px;color:#0F2434">SURAT JALAN PENGIRIMAN BARANG</h2><div style="font-size:12px;color:#475569">e-SURAT UMKM / e-Arsip BNI</div></div>' +
+              '  <div style="text-align:right"><strong style="font-family:monospace;font-size:14px">' + esc(sj.nomor_sj) + '</strong><br><span style="font-size:12px">Tanggal: ' + esc(sj.tanggal) + '</span></div>' +
+              '</div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12.5px;margin-bottom:14px">' +
+              '  <div><strong>Kepada Yth:</strong><br>' + esc(sj.penerima) + '<br>' + esc(sj.alamat || '-') + '</div>' +
+              '  <div><strong>Ekspedisi / Pengirim:</strong><br>Supir: ' + esc(sj.supir || '-') + '<br>Kendaraan: ' + esc(sj.kendaraan || '-') + '</div>' +
+              '</div>' +
+              '<table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:24px">' +
+              '  <thead><tr style="background:#F1F5F9"><th style="border:1px solid #CBD5E1;padding:6px 8px;text-align:left">No</th><th style="border:1px solid #CBD5E1;padding:6px 8px;text-align:left">Kode</th><th style="border:1px solid #CBD5E1;padding:6px 8px;text-align:left">Deskripsi Barang</th><th style="border:1px solid #CBD5E1;padding:6px 8px;text-align:right">Qty</th><th style="border:1px solid #CBD5E1;padding:6px 8px;text-align:left">Satuan</th></tr></thead>' +
+              '  <tbody>' + items.map(function (it, i2) {
+                return '<tr><td style="border:1px solid #CBD5E1;padding:6px 8px">' + (i2 + 1) + '</td><td style="border:1px solid #CBD5E1;padding:6px 8px">' + esc(it.kode_barang) + '</td><td style="border:1px solid #CBD5E1;padding:6px 8px">' + esc(it.deskripsi) + '</td><td style="border:1px solid #CBD5E1;padding:6px 8px;text-align:right">' + it.qty + '</td><td style="border:1px solid #CBD5E1;padding:6px 8px">' + esc(it.satuan || 'pcs') + '</td></tr>';
+              }).join('') + '</tbody>' +
+              '</table>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;font-size:12px;text-align:center;margin-top:32px">' +
+              '  <div>Penerima,<br><br><br>( ____________________ )</div>' +
+              '  <div>Hormat Kami,<br><br><br>( ____________________ )</div>' +
+              '</div></div>';
+          }).join('');
+
+          window.showModal('Mail Merge Print Preview (' + targets.length + ' Surat Jalan)',
+            '<div id="print-area" style="max-height:60vh;overflow-y:auto;border:1px solid var(--border);border-radius:8px">' + pagesHtml + '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button><button class="btn btn-primary" id="sj-do-mailmerge">' + window.svgIcon('print') + ' Cetak / Simpan PDF (' + targets.length + ' Halaman)</button></div>', true
+          );
+          document.getElementById('sj-do-mailmerge').onclick = function () { window.print(); };
+        });
 
         ctx.on('click', '#sj-tpl-btn', function () {
           window.showModal('Form Template Excel Surat Jalan Batch (Opsional)',

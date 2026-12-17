@@ -32,7 +32,7 @@
           '<div class="glass-card" style="padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
           '  <div style="position:relative;flex:1;min-width:220px;max-width:420px">' +
           '    <span style="position:absolute;left:11px;top:11px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
-          '    <input id="rad-q" class="input" placeholder="Cari perihal atau nomor dokumen..." style="padding-left:36px">' +
+          '    <input id="rad-q" name="rad_search" autocomplete="off" class="input" placeholder="Cari perihal atau nomor dokumen..." style="padding-left:36px">' +
           '  </div>' +
           '  <div style="display:flex;flex-wrap:wrap;gap:8px">' +
           '    <button class="btn btn-sm ' + (filterMode === 'semua' ? 'btn-primary' : 'btn-ghost') + '" data-rf="semua">Semua</button>' +
@@ -113,7 +113,7 @@
         ctx.el.innerHTML =
           '<div class="glass-card">' +
           '  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">' +
-          '    <input id="arc-q" class="input" placeholder="Cari nomor, perihal, atau jenis dokumen..." style="flex:1;min-width:220px">' +
+          '    <input id="arc-q" name="arc_search" autocomplete="off" class="input" placeholder="Cari nomor, perihal, atau jenis dokumen..." style="flex:1;min-width:220px">' +
           '    <select id="arc-st" class="input" style="max-width:180px"><option value="">Semua Status</option><option>Aktif</option><option>Draf</option></select>' +
           '  </div>' +
           '  <div class="tbl-wrap"><table><thead><tr><th>Nomor</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th></tr></thead><tbody id="arc-tb"></tbody></table></div>' +
@@ -520,10 +520,15 @@
           '      <div><h2 style="margin:0;font-size:1.05rem">Pejabat Penanda Tangan</h2><p style="margin:2px 0 0;font-size:12.5px;color:var(--text-muted)">Daftar pejabat berwenang untuk otorisasi tanda tangan &amp; PIN 6 digit Doc Engine.</p></div>' +
           '      <button class="btn btn-primary btn-sm" id="pjb-add">' + window.svgIcon('plus') + ' Tambah Pejabat</button>' +
           '    </div>' +
-          '    <div class="tbl-wrap"><table><thead><tr><th>Nama &amp; Gelar</th><th>NIP</th><th>Jabatan</th><th>Email</th><th>Status</th></tr></thead><tbody>' +
+          '    <div class="tbl-wrap"><table><thead><tr><th>Nama &amp; Gelar</th><th>NIP</th><th>Jabatan</th><th>Email</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
           (pejabats.map(function (p) {
-            return '<tr><td><strong>' + esc(p.nama) + '</strong> ' + esc(p.gelar || '') + '</td><td style="font-family:monospace">' + esc(p.nip || '-') + '</td><td>' + esc(p.jabatan) + '</td><td>' + esc(p.email) + '</td><td><span class="badge badge-ok">' + esc(p.aktif || 'YA') + '</span></td></tr>';
-          }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada pejabat terdaftar.</td></tr>') +
+            return '<tr><td><strong>' + esc(p.nama) + '</strong> ' + esc(p.gelar || '') + '</td><td style="font-family:monospace">' + esc(p.nip || '-') + '</td><td>' + esc(p.jabatan) + '</td><td>' + esc(p.email) + '</td><td><span class="badge badge-ok">' + esc(p.aktif || 'YA') + '</span></td>' +
+              '<td><div style="display:flex;gap:6px">' +
+              '<button class="btn btn-secondary btn-sm" data-vpj="' + esc(p.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
+              '<button class="btn btn-ghost btn-sm" data-epj="' + esc(p.id) + '" title="Edit">' + window.svgIcon('edit') + '</button>' +
+              '<button class="btn btn-danger btn-sm" data-dpj="' + esc(p.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button>' +
+              '</div></td></tr>';
+          }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada pejabat terdaftar.</td></tr>') +
           '    </tbody></table></div>' +
           '  </div>' +
           '  <div class="glass-card">' +
@@ -575,24 +580,67 @@
             root_folder_id: document.getElementById('st-drive-id').value
           }).then(function () { window.toast('Pengaturan & folder penyimpanan disimpan!', 'ok'); R.muatUlang(true); });
         });
-        ctx.on('click', '#pjb-add', function () {
-          window.showModal('Tambah Pejabat Penanda Tangan',
+        function openPejabatForm(p) {
+          p = p || {};
+          window.showModal(p.id ? 'Edit Pejabat Penanda Tangan' : 'Tambah Pejabat Penanda Tangan',
             '<div class="form-grid">' +
-            '  <div class="field"><label>Nama Pejabat</label><input id="pj-nm" class="input" placeholder="Hendra Kusuma"></div>' +
-            '  <div class="field"><label>Gelar</label><input id="pj-gl" class="input" placeholder="S.E., M.M."></div>' +
-            '  <div class="field"><label>NIP / NIK</label><input id="pj-nip" class="input" placeholder="198204152010011001"></div>' +
-            '  <div class="field"><label>Jabatan</label><input id="pj-jb" class="input" placeholder="Direktur Operasional"></div>' +
-            '  <div class="field"><label>Email Google</label><input id="pj-em" type="email" class="input" placeholder="pejabat@umkm-bni.id"></div>' +
-            '  <div class="field"><label>PIN Otorisasi (6 Digit)</label><input id="pj-pin" type="password" maxlength="6" class="input" placeholder="123456"></div>' +
+            '  <div class="field"><label>Nama Pejabat</label><input id="pj-nm" class="input" value="' + esc(p.nama || '') + '" placeholder="Hendra Kusuma"></div>' +
+            '  <div class="field"><label>Gelar</label><input id="pj-gl" class="input" value="' + esc(p.gelar || '') + '" placeholder="S.E., M.M."></div>' +
+            '  <div class="field"><label>NIP / NIK</label><input id="pj-nip" class="input" value="' + esc(p.nip || '') + '" placeholder="198204152010011001"></div>' +
+            '  <div class="field"><label>Jabatan</label><input id="pj-jb" class="input" value="' + esc(p.jabatan || '') + '" placeholder="Direktur Operasional"></div>' +
+            '  <div class="field"><label>Email Google</label><input id="pj-em" type="email" class="input" value="' + esc(p.email || '') + '" placeholder="pejabat@umkm-bni.id"></div>' +
+            '  <div class="field"><label>PIN Otorisasi ' + (p.id ? '(kosongkan jika tetap)' : '(6 Digit)') + '</label><input id="pj-pin" type="password" maxlength="6" class="input" placeholder="123456"></div>' +
+            '  <div class="field"><label>Upload Tanda Tangan Digital (PNG/JPG)</label><input id="pj-ttd-file" type="file" accept="image/*" class="input"></div>' +
+            '  <div class="field"><label>Upload Barcode Tanda Tangan (PNG/JPG)</label><input id="pj-bar-file" type="file" accept="image/*" class="input"></div>' +
             '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="pj-save">Simpan Pejabat</button></div>'
           );
-          document.getElementById('pj-save').onclick = function () {
-            window.T('de.pejabat.save', {
-              nama: document.getElementById('pj-nm').value, gelar: document.getElementById('pj-gl').value,
-              nip: document.getElementById('pj-nip').value, jabatan: document.getElementById('pj-jb').value,
-              email: document.getElementById('pj-em').value, pin: document.getElementById('pj-pin').value
-            }).then(function () { window.closeModal(); window.toast('Pejabat penanda tangan ditambahkan!', 'ok'); R.muatUlang(true); })
-              .catch(function (err) { window.toast(err.message, 'err'); });
+          document.getElementById('pj-save').onclick = async function () {
+            try {
+              var ttdF = document.getElementById('pj-ttd-file').files[0];
+              var barF = document.getElementById('pj-bar-file').files[0];
+              var ttdUrl = p.ttd_url || '';
+              var barUrl = p.barcode_url || '';
+              if (ttdF) ttdUrl = await window.uploadFileChunked(ttdF, 'FOLDER_ARSIP_PENTING');
+              if (barF) barUrl = await window.uploadFileChunked(barF, 'FOLDER_ARSIP_PENTING');
+              await window.T('de.pejabat.save', {
+                id: p.id || '', nama: document.getElementById('pj-nm').value, gelar: document.getElementById('pj-gl').value,
+                nip: document.getElementById('pj-nip').value, jabatan: document.getElementById('pj-jb').value,
+                email: document.getElementById('pj-em').value, pin: document.getElementById('pj-pin').value,
+                ttd_url: ttdUrl, barcode_url: barUrl
+              });
+              window.closeModal(); window.toast('Pejabat penanda tangan tersimpan!', 'ok'); R.muatUlang(true);
+            } catch (err) {
+              window.toast('Gagal menyimpan: ' + (err.message || err), 'err');
+            }
+          };
+        }
+        ctx.on('click', '#pjb-add', function () { openPejabatForm({}); });
+        ctx.on('click', '[data-epj]', function (e, el) {
+          var p = pejabats.find(function (x) { return x.id === el.getAttribute('data-epj'); });
+          if (p) openPejabatForm(p);
+        });
+        ctx.on('click', '[data-vpj]', function (e, el) {
+          var p = pejabats.find(function (x) { return x.id === el.getAttribute('data-vpj'); });
+          if (!p) return;
+          window.showModal('Detail Pejabat: ' + p.nama,
+            '<div style="display:grid;gap:10px;font-size:13.5px">' +
+            '  <div><span style="color:var(--text-muted)">Nama &amp; Gelar:</span><br><strong>' + esc(p.nama) + ' ' + esc(p.gelar || '') + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">NIP &amp; Jabatan:</span><br>' + esc(p.nip || '-') + ' · <strong>' + esc(p.jabatan) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Email Google:</span><br>' + esc(p.email) + '</div>' +
+            (p.ttd_url ? '  <div><span style="color:var(--text-muted)">Tanda Tangan Digital:</span><br><a class="btn btn-ghost btn-sm" href="' + esc(p.ttd_url) + '" target="_blank" rel="noopener">Lihat Berkas TTD &rarr;</a></div>' : '') +
+            (p.barcode_url ? '  <div><span style="color:var(--text-muted)">Barcode Tanda Tangan:</span><br><a class="btn btn-ghost btn-sm" href="' + esc(p.barcode_url) + '" target="_blank" rel="noopener">Lihat Berkas Barcode &rarr;</a></div>' : '') +
+            '</div>'
+          );
+        });
+        ctx.on('click', '[data-dpj]', function (e, el) {
+          var id = el.getAttribute('data-dpj');
+          window.showModal('Konfirmasi Hapus Pejabat',
+            '<p style="margin:0 0 18px;color:var(--text-muted)">Apakah Anda yakin ingin menghapus pejabat <strong>' + esc(id) + '</strong>?</p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-danger" id="cf-dpj">Ya, Hapus</button></div>'
+          );
+          document.getElementById('cf-dpj').onclick = function () {
+            window.closeModal();
+            window.T('de.pejabat.delete', { id: id }).then(function () { window.toast('Pejabat dihapus!', 'ok'); R.muatUlang(true); });
           };
         });
         ctx.on('click', '#st-clear-cache', function () {

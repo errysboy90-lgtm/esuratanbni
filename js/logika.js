@@ -310,9 +310,15 @@
 
     if (a === 'de.template.list') return { ok: true, data: db.DE_Template };
     if (a === 'de.pejabat.save') {
-      var pjb = { id: p.id || uid('PJB'), nama: p.nama, gelar: p.gelar || '', nip: p.nip || '', jabatan: p.jabatan, email: p.email, aktif: 'YA' };
+      if (p.id) {
+        var ep = db.DE_Pejabat.find(function (x) { return x.id === p.id; });
+        if (ep) Object.assign(ep, p);
+        save(db); return { ok: true, data: ep };
+      }
+      var pjb = { id: uid('PJB'), nama: p.nama, gelar: p.gelar || '', nip: p.nip || '', jabatan: p.jabatan, email: p.email, ttd_url: p.ttd_url || '', barcode_url: p.barcode_url || '', aktif: 'YA' };
       db.DE_Pejabat.push(pjb); save(db); return { ok: true, data: pjb };
     }
+    if (a === 'de.pejabat.delete') { db.DE_Pejabat = db.DE_Pejabat.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
     if (a === 'de.template.pindai') {
       var fields = [{ key: 'PERIHAL', label: 'Perihal Dokumen', type: 'text' }, { key: 'TUJUAN', label: 'Tujuan', type: 'text' }, { key: 'ISI', label: 'Isi Surat', type: 'textarea' }];
       if (p.sampleText) {
