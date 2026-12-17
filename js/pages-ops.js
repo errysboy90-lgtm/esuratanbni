@@ -32,7 +32,7 @@
           '<div class="glass-card" style="padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
           '  <div style="position:relative;flex:1;min-width:220px;max-width:420px">' +
           '    <span style="position:absolute;left:11px;top:11px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
-          '    <input id="rad-q" name="rad_search" autocomplete="off" class="input" placeholder="Cari perihal atau nomor dokumen..." style="padding-left:36px">' +
+          '    <input id="rad-q" name="rad_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari perihal atau nomor dokumen..." style="padding-left:36px">' +
           '  </div>' +
           '  <div style="display:flex;flex-wrap:wrap;gap:8px">' +
           '    <button class="btn btn-sm ' + (filterMode === 'semua' ? 'btn-primary' : 'btn-ghost') + '" data-rf="semua">Semua</button>' +
@@ -113,7 +113,7 @@
         ctx.el.innerHTML =
           '<div class="glass-card">' +
           '  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">' +
-          '    <input id="arc-q" name="arc_search" autocomplete="off" class="input" placeholder="Cari nomor, perihal, atau jenis dokumen..." style="flex:1;min-width:220px">' +
+          '    <input id="arc-q" name="arc_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari nomor, perihal, atau jenis dokumen..." style="flex:1;min-width:220px">' +
           '    <select id="arc-st" class="input" style="max-width:180px"><option value="">Semua Status</option><option>Aktif</option><option>Draf</option></select>' +
           '  </div>' +
           '  <div class="tbl-wrap"><table><thead><tr><th>Nomor</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th></tr></thead><tbody id="arc-tb"></tbody></table></div>' +
@@ -555,7 +555,7 @@
           '  </div>' +
           '  <div class="glass-card" style="border-color:rgba(239,68,68,0.4)">' +
           '    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--error-strong)">Reset Aplikasi &amp; Hapus Data Per Modul (Khusus Super Admin)</h2>' +
-          '    <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">Gunakan untuk membersihkan data uji coba per modul sesuai menu sidebar, atau mereset seluruh data transaksi seperti baru (akun User &amp; Settings tetap aman).</p>' +
+          '    <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">Gunakan untuk membersihkan data per modul sesuai menu sidebar, atau mereset seluruh data aplikasi (semua terhapus kecuali Settings dan User Management).</p>' +
           '    <div class="form-grid">' +
           '      <div class="field"><label>Pilih Modul yang Akan Dihapus Datanya</label><select id="rst-mod" class="input">' +
           ['Surat Masuk', 'Surat Keluar', 'Surat Jalan', 'Tracking Barang', 'Kontrak Keluar', 'Kontrak Masuk', 'E-Faktur', 'Arsip Penting', 'Archive Search', 'Verifikasi QR', 'Tagihan & Pembayaran', 'CRM & Notifikasi WA', 'History Log'].map(function (m) {
@@ -566,8 +566,8 @@
           '    </div>' +
           '    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">' +
           '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
-          '      <span style="font-size:13px;color:var(--text-muted)">Reset seluruh data transaksi &amp; kembalikan counter nomor ke 000:</span>' +
-          '      <button class="btn btn-danger" id="rst-all-btn">Reset Aplikasi Seperti Baru</button>' +
+          '      <span style="font-size:13px;color:var(--text-muted)">Hapus seluruh data kecuali Settings dan User Management:</span>' +
+          '      <button class="btn btn-danger" id="rst-all-btn">Reset Aplikasi</button>' +
           '    </div>' +
           '  </div>' +
           '</div>';
@@ -680,15 +680,15 @@
           };
         });
         ctx.on('click', '#rst-all-btn', function () {
-          window.showModal('Konfirmasi Reset Aplikasi Seperti Baru',
-            '<p style="margin:0 0 18px;color:var(--text-muted)"><strong>PERHATIAN:</strong> Seluruh data uji coba (Surat, Kontrak, SJ, E-Faktur, Barang, Tagihan, CRM, Log) akan dihapus dan counter nomor kembali ke 0. Akun User &amp; Settings tetap dipertahankan.</p>' +
-            '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-danger" id="cf-rst-all">Ya, Reset Semua</button></div>'
+          window.showModal('Konfirmasi Reset Aplikasi',
+            '<p style="margin:0 0 18px;color:var(--text-muted)"><strong>PERHATIAN:</strong> Seluruh data aplikasi akan dihapus dan counter nomor kembali ke 0, kecuali <strong>Settings</strong> dan <strong>User Management</strong>.</p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-danger" id="cf-rst-all">Ya, Reset Aplikasi</button></div>'
           );
           document.getElementById('cf-rst-all').onclick = function () {
             window.closeModal();
             window.T('system.resetAll', {}).then(function () {
               window.Data.hapusSemua();
-              window.toast('Aplikasi berhasil direset seperti baru!', 'ok');
+              window.toast('Aplikasi berhasil direset!', 'ok');
               R.buka('dashboard');
             }).catch(function (err) { window.toast(err.message, 'err'); });
           };

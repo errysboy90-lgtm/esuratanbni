@@ -416,8 +416,8 @@
     }
     if (a === 'system.resetAll') {
       ['SuratMasuk', 'SuratKeluar', 'SuratJalan', 'TrackingBarang', 'KontrakKeluar', 'KontrakMasuk',
-       'EFaktur', 'ArsipPenting', 'Archive', 'HistoryLog', 'DE_Dokumen', 'Tagihan', 'Pembayaran',
-       'PotonganTagihan', 'CRM_Kontak', 'AntrianNotif'].forEach(function (k) { db[k] = []; });
+       'EFaktur', 'ArsipPenting', 'Archive', 'HistoryLog', 'DE_Template', 'DE_Pejabat', 'DE_Dokumen',
+       'Tagihan', 'Pembayaran', 'PotonganTagihan', 'CRM_Kontak', 'AntrianNotif', 'ST_Template'].forEach(function (k) { db[k] = []; });
       if (db.Settings[0]) { db.Settings[0].counter_global_sk = 0; db.Settings[0].counter_ba_retro = 0; db.Settings[0].counter_sj_batch = 0; }
       save(db); return { ok: true, data: { reset: true } };
     }

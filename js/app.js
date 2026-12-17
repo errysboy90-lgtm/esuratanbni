@@ -144,7 +144,7 @@
         '        <nav class="hide-sm" style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="color:var(--text-muted)">e-SURAT</span><span style="color:var(--outline)">&gt;</span><span id="page-title" style="color:var(--primary);font-weight:600">Dashboard</span></nav>' +
         '        <div class="hide-sm" style="position:relative;margin-left:10px">' +
         '          <span style="position:absolute;left:10px;top:9px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
-        '          <input id="tb-global-search" name="esurat_global_q" autocomplete="off" data-lpignore="true" class="tb-search" placeholder="Search documents, QR, users..." type="search">' +
+        '          <input id="tb-global-search" name="esurat_global_q_' + Date.now() + '" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="tb-search" placeholder="Search documents, QR, users..." type="search">' +
         '        </div>' +
         '      </div>' +
         '      <div style="display:flex;align-items:center;gap:10px">' +
@@ -170,9 +170,12 @@
       document.getElementById('btn-theme').onclick = App.toggleTheme;
       document.getElementById('btn-refresh').onclick = function () { window.Router.muatUlang(true); };
       var tbSearch = document.getElementById('tb-global-search');
-      if (tbSearch) tbSearch.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') window.Router.buka('archive-search');
-      });
+      if (tbSearch) {
+        tbSearch.value = '';
+        tbSearch.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') window.Router.buka('archive-search');
+        });
+      }
       document.getElementById('btn-logout').onclick = function () {
         window.Sesi.hapus();
         window.Router.hapusState();
@@ -218,8 +221,33 @@
     }
   };
 
+  // Auto-logout otomatis setelah 15 menit tidak ada pemakaian (idle)
+  var IDLE_MS = 15 * 60 * 1000;
+  function catatAktif() {
+    try { sessionStorage.setItem('esurat_last_act', String(Date.now())); } catch (e) {}
+  }
+  ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'click'].forEach(function (ev) {
+    document.addEventListener(ev, catatAktif, { passive: true });
+  });
+  setInterval(function () {
+    if (!window.Sesi || !window.Sesi.token) return;
+    var last = Number(sessionStorage.getItem('esurat_last_act') || 0);
+    if (last && (Date.now() - last) >= IDLE_MS) {
+      window.Sesi.hapus();
+      window.Router.hapusState();
+      try { sessionStorage.removeItem('esurat_last_act'); } catch (e) {}
+      window.toast('Logout otomatis: tidak ada aktivitas selama 15 menit.', 'err');
+      App.renderAuthOrPublic();
+    }
+  }, 30000);
+
   window.App = App;
   document.addEventListener('DOMContentLoaded', function () {
+    var last = Number(sessionStorage.getItem('esurat_last_act') || 0);
+    if (last && (Date.now() - last) >= IDLE_MS && window.Sesi) {
+      window.Sesi.hapus();
+    }
+    catatAktif();
     App.initTheme();
     App.renderAuthOrPublic();
     if ('serviceWorker' in navigator && location.protocol === 'https:') {

@@ -176,7 +176,7 @@
         ctx.el.innerHTML =
           '<div class="glass-card">' +
           '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
-          '    <input id="sm-q" name="sm_search" autocomplete="off" class="input" placeholder="Cari pengirim / perihal..." style="max-width:300px">' +
+          '    <input id="sm-q" name="sm_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari pengirim / perihal..." style="max-width:300px">' +
           '    <button class="btn btn-primary" id="sm-add">' + window.svgIcon('plus') + ' Tambah Surat Masuk</button>' +
           '  </div>' +
           '  <div class="tbl-wrap"><table><thead><tr><th>Agenda</th><th>Tanggal</th><th>Pengirim</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sm-tb"></tbody></table></div>' +
@@ -277,7 +277,7 @@
           body.innerHTML =
             '<div class="glass-card">' +
             '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
-            '    <input id="sk-q" name="sk_search" autocomplete="off" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
+            '    <input id="sk-q" name="sk_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
             '    <button class="btn btn-primary" id="sk-add">' + window.svgIcon('plus') + ' Terbitkan Surat Keluar</button>' +
             '  </div>' +
             '  <div class="tbl-wrap"><table><thead><tr><th>Nomor Surat</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sk-tb"></tbody></table></div>' +
@@ -842,7 +842,7 @@
           '<div class="glass-card" style="padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
           '  <div style="position:relative;flex:1;min-width:220px;max-width:440px">' +
           '    <span style="position:absolute;left:11px;top:11px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
-          '    <input id="ef-q" name="ef_search" autocomplete="off" data-lpignore="true" class="input" placeholder="Cari nomor faktur, vendor, atau status..." style="padding-left:36px">' +
+          '    <input id="ef-q" name="ef_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari nomor faktur, vendor, atau status..." style="padding-left:36px">' +
           '  </div>' +
           '  <div style="display:flex;flex-wrap:wrap;gap:8px">' +
           '    <button class="btn btn-sm ' + (filterSt === 'semua' ? 'btn-primary' : 'btn-ghost') + '" data-eff="semua">Semua</button>' +
