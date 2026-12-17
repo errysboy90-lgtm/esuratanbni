@@ -55,30 +55,40 @@
     }
   };
 
-  // Chunked Upload 5 MB sesuai PRD §8.1
-  window.uploadFileChunked = async function (file, folderKey) {
-    if (!file) return '';
-    if (file.size > 50 * 1024 * 1024) throw new Error('Ukuran berkas maksimal 50 MB.');
-    if (window.API.isMock()) {
-      return 'https://drive.google.com/file/d/DEMO_' + encodeURIComponent(file.name) + '/view';
-    }
-    var buf = await file.arrayBuffer();
-    var bytes = new Uint8Array(buf);
-    var bin = '';
-    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    var b64 = btoa(bin);
-    var CHUNK_SZ = 5 * 1024 * 1024;
-    var total = Math.max(1, Math.ceil(b64.length / CHUNK_SZ));
-    var uploadId = 'UP-' + Date.now();
-    for (var c = 0; c < total; c++) {
-      await window.T('uploadChunk', {
-        uploadId: uploadId, chunkIndex: c, chunkData: b64.substr(c * CHUNK_SZ, CHUNK_SZ)
-      });
-    }
-    var fin = await window.T('finalizeMergeChunks', {
-      uploadId: uploadId, totalChunks: total, fileName: file.name, mimeType: file.type, folderKey: folderKey
+  // Chunked Upload 64 KB per chunk (aman di bawah batas 100 KB GAS CacheService)
+  window.uploadFileChunked = function (file, folderKey) {
+    return new Promise(function (resolve, reject) {
+      if (!file) return resolve('');
+      if (file.size > 15 * 1024 * 1024) return reject(new Error('Ukuran berkas maksimal 15 MB.'));
+      if (window.API.isMock()) {
+        return resolve('https://drive.google.com/file/d/DEMO_' + encodeURIComponent(file.name) + '/view');
+      }
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error('Gagal membaca berkas lokal.')); };
+      reader.onload = async function () {
+        try {
+          var dataUrl = String(reader.result || '');
+          var b64 = dataUrl.indexOf(',') > -1 ? dataUrl.split(',')[1] : dataUrl;
+          var CHUNK_SZ = 64 * 1024; // 64 KB aman untuk CacheService (maks 100 KB)
+          var total = Math.max(1, Math.ceil(b64.length / CHUNK_SZ));
+          var uploadId = 'UP-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+          for (var c = 0; c < total; c++) {
+            window.toast('Mengunggah berkas (' + (c + 1) + '/' + total + ')...', '');
+            await window.T('uploadChunk', {
+              uploadId: uploadId, chunkIndex: c, chunkData: b64.substr(c * CHUNK_SZ, CHUNK_SZ)
+            }, { diam: true });
+          }
+          var fin = await window.T('finalizeMergeChunks', {
+            uploadId: uploadId, totalChunks: total, fileName: file.name,
+            mimeType: file.type || 'application/octet-stream', folderKey: folderKey || 'FOLDER_SURAT_KELUAR'
+          });
+          resolve(fin.file_path || '');
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.readAsDataURL(file);
     });
-    return fin.file_path || '';
   };
 
   var App = {

@@ -185,12 +185,12 @@
       var kode = String(p.kode_jenis || 'SK').toUpperCase();
       var s = db.Settings[0];
       var d = new Date(p.tanggal_terbit || new Date().toISOString().slice(0, 10));
-      var nomor = (kode === 'BA' || kode === 'MNT')
-        ? kode + '-' + d.toISOString().slice(0, 10).replace(/-/g, '') + '-' + pad3(++s.counter_ba_retro)
-        : kode + '-' + pad3(++s.counter_global_sk) + '/' + s.org_code + '/' + ROMAWI[d.getMonth()] + '/' + d.getFullYear();
+      var isBa = kode === 'BAP' || kode === 'BAST' || kode === 'BA' || kode === 'MNT';
+      var seq = isBa ? ++s.counter_ba_retro : ++s.counter_global_sk;
+      var nomor = pad3(seq) + '/' + kode + '/' + s.org_code + '/' + ROMAWI[d.getMonth()] + '/' + d.getFullYear();
       var qr = nomor + '|' + Math.floor(Date.now() / 1000) + '|' + p.perihal + '|DEMO_HMAC_VALID';
       var exp = new Date(d.getTime() + Number(p.expired_days || 365) * 86400000).toISOString().slice(0, 10);
-      var rec = { id: uid('SK'), nomor: nomor, jenis: p.jenis || kode, kode_jenis: kode, tanggal_terbit: d.toISOString().slice(0, 10), perihal: p.perihal, tujuan: p.tujuan || '-', unit: user.unit, penerbit: user.nama, status: ['STT', 'SU', 'SPN', 'SD', 'REF', 'STB', 'BA', 'MNT'].indexOf(kode) > -1 ? 'Aktif' : 'Draf', file_path: p.file_path || '', qr_code_data: qr, expired_date: exp };
+      var rec = { id: uid('SK'), nomor: nomor, jenis: p.jenis || kode, kode_jenis: kode, tanggal_terbit: d.toISOString().slice(0, 10), perihal: p.perihal, tujuan: p.tujuan || '-', unit: user.unit, penerbit: user.nama, status: ['SPN', 'SPP', 'SJ', 'INV', 'KWT', 'SPY', 'SU', 'BAP', 'BAST'].indexOf(kode) > -1 ? 'Aktif' : 'Draf', file_path: p.file_path || '', qr_code_data: qr, expired_date: exp };
       db.SuratKeluar.push(rec);
       db.Archive.push(Object.assign({}, rec, { qr_code: qr, verifikasi_count: 0 }));
       db.HistoryLog.push({ id: uid('LOG'), action: 'CREATE', sheet_affected: 'SuratKeluar', field_changed: 'nomor', old_value: '', new_value: nomor, user_email: user.email, timestamp: new Date().toISOString() });

@@ -8,25 +8,25 @@
   var rp = window.rp;
 
   var JENIS_SURAT = [
-    { kode: 'SK', nama: 'Surat Keputusan (SK)' },
-    { kode: 'SP', nama: 'Surat Perjanjian (SP)' },
-    { kode: 'SPR', nama: 'Surat Perintah (SPR)' },
-    { kode: 'SKU', nama: 'Surat Kuasa (SKU)' },
-    { kode: 'SI', nama: 'Surat Izin (SI)' },
-    { kode: 'STT', nama: 'Surat Tanda Terima (STT)' },
-    { kode: 'SR', nama: 'Surat Rekomendasi (SR)' },
-    { kode: 'SU', nama: 'Surat Undangan (SU)' },
-    { kode: 'SPB_P', nama: 'Surat Pemberitahuan (SP)' },
-    { kode: 'SD', nama: 'Surat Dinas (SD)' },
-    { kode: 'SPN', nama: 'Surat Pengantar (SPN)' },
-    { kode: 'REF', nama: 'Surat Referensi (REF)' },
-    { kode: 'STB', nama: 'Surat Tunjukan Bukti (STB)' },
-    { kode: 'SKS', nama: 'Surat Kesalahan (SKS)' },
-    { kode: 'SPB', nama: 'Surat Pembatalan (SPB)' },
-    { kode: 'SPH', nama: 'Surat Perubahan (SPH)' },
-    { kode: 'SPG', nama: 'Surat Penegasan (SPG)' },
-    { kode: 'BA', nama: 'Berita Acara (BA — Retroaktif)' },
-    { kode: 'MNT', nama: 'Notulensi/Minutes (MNT — Retroaktif)' }
+    { kode: 'SPN', nama: 'SPN — Surat Penawaran (SK)' },
+    { kode: 'SPP', nama: 'SPP — Surat Permintaan Penawaran (SK)' },
+    { kode: 'PO', nama: 'PO — Purchase Order (KTR)' },
+    { kode: 'SPK', nama: 'SPK — Surat Perintah Kerja (KTR)' },
+    { kode: 'KTR', nama: 'KTR — Kontrak / Perjanjian (KTR)' },
+    { kode: 'ADD', nama: 'ADD — Addendum Kontrak (KTR)' },
+    { kode: 'BAP', nama: 'BAP — Berita Acara Pemeriksaan (BA)' },
+    { kode: 'BAST', nama: 'BAST — Berita Acara Serah Terima (BA)' },
+    { kode: 'SJ', nama: 'SJ — Surat Jalan / Delivery Order (SK)' },
+    { kode: 'INV', nama: 'INV — Surat Permohonan Pembayaran (SK)' },
+    { kode: 'KWT', nama: 'KWT — Kwitansi (SK)' },
+    { kode: 'SKS', nama: 'SKS — Surat Kuasa (SK)' },
+    { kode: 'SPY', nama: 'SPY — Surat Pernyataan (SK)' },
+    { kode: 'SPW', nama: 'SPW — Surat Permohonan Perpanjangan Waktu (SK)' },
+    { kode: 'STG', nama: 'STG — Surat Teguran / Peringatan (SK)' },
+    { kode: 'SU', nama: 'SU — Surat Undangan (SK)' },
+    { kode: 'ST', nama: 'ST — Surat Tugas / Surat Keputusan Internal (SK)' },
+    { kode: 'SK', nama: 'SK — Surat Keluar Umum (SK)' },
+    { kode: 'SBANK', nama: 'SBANK — Surat Bank (SK)' }
   ];
 
   function badgeStatus(s) {
@@ -205,14 +205,19 @@
             '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="f-save">Simpan</button></div>'
           );
           document.getElementById('f-save').onclick = async function () {
-            var file = document.getElementById('f-file').files[0];
-            var fp = r.file_path || '';
-            if (file) fp = await window.uploadFileChunked(file, 'FOLDER_SURAT_MASUK');
-            window.T('suratMasuk.save', {
-              id: r.id || '', tanggal: document.getElementById('f-tgl').value,
-              pengirim: document.getElementById('f-peng').value, perihal: document.getElementById('f-per').value,
-              status: document.getElementById('f-st').value, file_path: fp
-            }).then(function () { window.closeModal(); window.toast('Surat Masuk tersimpan!', 'ok'); R.muatUlang(true); });
+            try {
+              var file = document.getElementById('f-file').files[0];
+              var fp = r.file_path || '';
+              if (file) fp = await window.uploadFileChunked(file, 'FOLDER_SURAT_MASUK');
+              await window.T('suratMasuk.save', {
+                id: r.id || '', tanggal: document.getElementById('f-tgl').value,
+                pengirim: document.getElementById('f-peng').value, perihal: document.getElementById('f-per').value,
+                status: document.getElementById('f-st').value, file_path: fp
+              });
+              window.closeModal(); window.toast('Surat Masuk tersimpan!', 'ok'); R.muatUlang(true);
+            } catch (err) {
+              window.toast('Gagal unggah/simpan: ' + (err.message || err), 'err');
+            }
           };
         }
       });
@@ -326,12 +331,15 @@
               '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="esk-save">Simpan</button></div>'
             );
             document.getElementById('esk-save').onclick = async function () {
-              var f = document.getElementById('esk-file').files[0];
-              var fp = r.file_path || '';
-              if (f) fp = await window.uploadFileChunked(f, 'FOLDER_SURAT_KELUAR');
-              window.T('suratKeluar.update', { id: r.id, perihal: document.getElementById('esk-per').value, file_path: fp }).then(function () {
+              try {
+                var f = document.getElementById('esk-file').files[0];
+                var fp = r.file_path || '';
+                if (f) fp = await window.uploadFileChunked(f, 'FOLDER_SURAT_KELUAR');
+                await window.T('suratKeluar.update', { id: r.id, perihal: document.getElementById('esk-per').value, file_path: fp });
                 window.closeModal(); window.toast('Diperbarui', 'ok'); R.muatUlang(true);
-              });
+              } catch (err) {
+                window.toast('Gagal unggah/simpan: ' + (err.message || err), 'err');
+              }
             };
           });
         } else {
