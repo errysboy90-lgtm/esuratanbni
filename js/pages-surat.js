@@ -115,7 +115,7 @@
           '</div>';
 
         function draw(list) {
-          document.getElementById('sm-tb').innerHTML = list.map(function (r) {
+          ctx.el.querySelector('#sm-tb').innerHTML = list.map(function (r) {
             return '<tr><td><strong>' + esc(r.nomor_agenda) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.pengirim) + '</td><td>' + esc(r.perihal) + '</td><td>' + badgeStatus(r.status) + '</td>' +
               '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-edit="' + esc(r.id) + '">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-del="' + esc(r.id) + '">' + window.svgIcon('trash') + '</button></div></td></tr>';
           }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada surat masuk.</td></tr>';
@@ -185,7 +185,7 @@
           '</div>' +
           '<div id="sk-body"></div>';
 
-        var body = document.getElementById('sk-body');
+        var body = ctx.el.querySelector('#sk-body');
         if (tab === 'surat') {
           body.innerHTML =
             '<div class="glass-card">' +
@@ -197,7 +197,7 @@
             '</div>';
 
           function drawSk(list) {
-            document.getElementById('sk-tb').innerHTML = list.map(function (r) {
+            ctx.el.querySelector('#sk-tb').innerHTML = list.map(function (r) {
               return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.nomor) + '" title="Salin Nomor">' + window.svgIcon('copy') + '</button></td>' +
                 '<td>' + esc(r.kode_jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.tanggal_terbit) + '</td><td>' + badgeStatus(r.status) + '</td>' +
                 '<td><div style="display:flex;gap:6px">' +

@@ -6,6 +6,13 @@
  * - Dedupe in-flight + Prefetch idle & niat (mouseover/touchstart/focusin)
  */
 (function () {
+  window.esc = function (s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
+  window.rp = function (n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  };
   var CFG = window.CONFIG || {};
   var BACA = {};
   function aksiBaca(daftar) {

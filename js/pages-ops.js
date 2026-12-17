@@ -47,13 +47,13 @@
           '</div>';
 
         function draw() {
-          var q = (document.getElementById('arc-q').value || '').toLowerCase();
-          var st = (document.getElementById('arc-st').value || '').toLowerCase();
+          var q = (ctx.el.querySelector('#arc-q').value || '').toLowerCase();
+          var st = (ctx.el.querySelector('#arc-st').value || '').toLowerCase();
           var filtered = rows.filter(function (r) {
             return (!q || (r.nomor + ' ' + r.perihal + ' ' + r.jenis).toLowerCase().indexOf(q) > -1) &&
                    (!st || String(r.status).toLowerCase() === st);
           });
-          document.getElementById('arc-tb').innerHTML = filtered.map(function (r) {
+          ctx.el.querySelector('#arc-tb').innerHTML = filtered.map(function (r) {
             return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong></td><td>' + esc(r.jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.tanggal_terbit) + '</td><td><span class="badge badge-info">' + esc(r.status) + '</span></td></tr>';
           }).join('');
         }
