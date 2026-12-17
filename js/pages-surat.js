@@ -286,8 +286,8 @@
                 '<button class="btn btn-secondary btn-sm" data-view-sk="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
                 '<button class="btn btn-ghost btn-sm" data-qr="' + esc(r.id) + '" title="Preview QR">' + window.svgIcon('qr') + '</button>' +
                 (r.status === 'Draf' ? '<button class="btn btn-primary btn-sm" data-app="' + esc(r.id) + '" title="Approve">' + window.svgIcon('check') + '</button>' : '') +
-                (r.status !== 'Dibatalkan' ? '<button class="btn btn-ghost btn-sm" data-cancel-sk="' + esc(r.id) + '" title="Batalkan Nomor" style="color:var(--warning)">' + window.svgIcon('ban') + '</button>' : '') +
                 '<button class="btn btn-ghost btn-sm" data-edit-sk="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button>' +
+                (r.status !== 'Dibatalkan' ? '<button class="btn btn-ghost btn-sm" data-cancel-sk="' + esc(r.id) + '" title="Batalkan Nomor" style="color:var(--warning)">' + window.svgIcon('cancel') + '</button>' : '') +
                 '<button class="btn btn-danger btn-sm" data-del-sk="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button>' +
                 '</div></td></tr>';
             }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada surat keluar.</td></tr>';
@@ -320,17 +320,17 @@
             });
           });
           ctx.on('click', '[data-cancel-sk]', function (e, el) {
-            var id = el.getAttribute('data-cancel-sk');
-            var r = rows.find(function (x) { return x.id === id; });
-            window.showModal('Batalkan Nomor Surat',
-              '<p style="margin:0 0 18px;color:var(--text-muted)">Batalkan nomor <strong>' + esc(r ? r.nomor : id) + '</strong>? Nomor akan ditandai <strong>Dibatalkan</strong> dan tidak dapat digunakan kembali.</p>' +
-              '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button><button class="btn btn-danger" id="cf-cancel-sk">Ya, Batalkan</button></div>'
+            var r = rows.find(function (x) { return x.id === el.getAttribute('data-cancel-sk'); });
+            if (!r) return;
+            window.showModal('Konfirmasi Batalkan Nomor Surat',
+              '<p style="margin:0 0 18px;color:var(--text-muted)">Batalkan nomor surat <strong style="font-family:monospace">' + esc(r.nomor) + '</strong>? Nomor ini akan ditandai <strong>Dibatalkan</strong> dan tidak berlaku lagi.</p>' +
+              '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button><button class="btn btn-danger" id="cf-cancel-sk">Ya, Batalkan Nomor</button></div>'
             );
             setTimeout(function () {
               var b = document.getElementById('cf-cancel-sk');
               if (b) b.onclick = function () {
                 window.closeModal();
-                window.T('suratKeluar.cancel', { id: id }).then(function () { window.toast('Nomor surat dibatalkan', 'ok'); R.muatUlang(true); });
+                window.T('suratKeluar.cancel', { id: r.id }).then(function () { window.toast('Nomor ' + r.nomor + ' dibatalkan', 'ok'); R.muatUlang(true); });
               };
             }, 30);
           });
@@ -632,24 +632,22 @@
           var items = []; try { items = JSON.parse(sj.items_json || '[]'); } catch (ex) {}
           window.showModal('Detail Surat Jalan: ' + sj.nomor_sj,
             '<div style="display:grid;gap:10px;font-size:13.5px">' +
-            '  <div><span style="color:var(--text-muted)">Nomor SJ:</span> <strong style="font-family:monospace">' + esc(sj.nomor_sj) + '</strong> · ' + badgeStatus(sj.status) + '</div>' +
-            '  <div><span style="color:var(--text-muted)">Tanggal &amp; Penerima:</span><br><strong>' + esc(sj.tanggal) + ' — ' + esc(sj.penerima) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Nomor SJ:</span><br><strong style="font-family:monospace">' + esc(sj.nomor_sj) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Tanggal &amp; Penerima:</span><br>' + esc(sj.tanggal) + ' · <strong>' + esc(sj.penerima) + '</strong></div>' +
             '  <div><span style="color:var(--text-muted)">Alamat:</span><br>' + esc(sj.alamat || '-') + '</div>' +
-            '  <div><span style="color:var(--text-muted)">Supir / Kendaraan:</span> ' + esc(sj.supir || '-') + ' / ' + esc(sj.kendaraan || '-') + '</div>' +
-            '  <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Barang</th><th>Qty</th></tr></thead><tbody>' +
-            items.map(function (it) { return '<tr><td>' + esc(it.kode_barang) + '</td><td>' + esc(it.deskripsi) + '</td><td><strong>' + it.qty + '</strong> ' + esc(it.satuan || '') + '</td></tr>'; }).join('') +
-            '  </tbody></table></div>' +
+            '  <div><span style="color:var(--text-muted)">Supir / Kendaraan:</span><br>' + esc(sj.supir || '-') + ' / ' + esc(sj.kendaraan || '-') + '</div>' +
+            '  <div><span style="color:var(--text-muted)">Daftar Barang (' + items.length + ' item):</span><ul style="margin:6px 0 0;padding-left:18px">' +
+            items.map(function (it) { return '<li><strong>' + esc(it.kode_barang) + '</strong> — ' + esc(it.deskripsi) + ' (<strong>' + it.qty + ' ' + esc(it.satuan || 'pcs') + '</strong>)</li>'; }).join('') +
+            '  </ul></div>' +
             '</div>'
           );
         });
-
         ctx.on('click', '[data-del-sj]', function (e, el) {
           var id = el.getAttribute('data-del-sj');
           modalHapus('Surat Jalan ' + id, function () {
-            window.T('suratJalan.delete', { id: id }).then(function () { window.toast('Surat Jalan dihapus', 'ok'); R.muatUlang(true); });
+            window.T('suratJalan.delete', { id: id }).then(function () { window.toast('Surat Jalan dihapus!', 'ok'); R.muatUlang(true); });
           });
         });
-
         ctx.on('click', '[data-cetak]', function (e, el) {
           var sj = sjs.find(function (x) { return x.id === el.getAttribute('data-cetak'); });
           if (!sj) return;

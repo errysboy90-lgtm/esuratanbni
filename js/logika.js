@@ -15,10 +15,10 @@
         notifikasi_wa: 'ON', notifikasi_email: 'ON'
       }],
       Users: [
-        { id: 'USR-001', email: 'superadmin@umkm-bni.id', nama: 'Budi Santoso (Super Admin)', role: 'Super Admin', unit: 'Pusat', hp: '081234567890', aktif: 'YA', created_at: '2026-12-01' },
-        { id: 'USR-002', email: 'admin@umkm-bni.id', nama: 'Siti Rahma (Admin)', role: 'Admin', unit: 'Pengadaan', hp: '081298765432', aktif: 'YA', created_at: '2026-12-02' },
-        { id: 'USR-003', email: 'staf@umkm-bni.id', nama: 'Andi Wijaya (Staf Admin)', role: 'Staf Administrasi', unit: 'Pengadaan', hp: '081311223344', aktif: 'YA', created_at: '2026-12-03' },
-        { id: 'USR-004', email: 'gudang@umkm-bni.id', nama: 'Rudi Hartono (Gudang)', role: 'Staf Gudang', unit: 'Gudang', hp: '081555667788', aktif: 'YA', created_at: '2026-12-04' }
+        { id: 'USR-001', username: 'superadmin', email: 'superadmin@umkm-bni.id', nama: 'Budi Santoso (Super Admin)', role: 'Super Admin', unit: 'Pusat', hp: '081234567890', aktif: 'YA', created_at: '2026-12-01' },
+        { id: 'USR-002', username: 'admin', email: 'admin@umkm-bni.id', nama: 'Siti Rahma (Admin)', role: 'Admin', unit: 'Pengadaan', hp: '081298765432', aktif: 'YA', created_at: '2026-12-02' },
+        { id: 'USR-003', username: 'staf', email: 'staf@umkm-bni.id', nama: 'Andi Wijaya (Staf Admin)', role: 'Staf Administrasi', unit: 'Pengadaan', hp: '081311223344', aktif: 'YA', created_at: '2026-12-03' },
+        { id: 'USR-004', username: 'gudang', email: 'gudang@umkm-bni.id', nama: 'Rudi Hartono (Gudang)', role: 'Staf Gudang', unit: 'Gudang', hp: '081555667788', aktif: 'YA', created_at: '2026-12-04' }
       ],
       SuratMasuk: [
         { id: 'SM-001', nomor_agenda: 'AGD-001', tanggal: '2026-12-10', pengirim: 'PT Bank Negara Indonesia Tbk', perihal: 'Undangan Evaluasi Mitra Pengadaan Q4', unit: 'Pusat', status: 'Diterima', file_path: '', created_by: 'admin@umkm-bni.id' },
@@ -217,11 +217,11 @@
       save(db); return { ok: true, data: sk2 };
     }
     if (a === 'suratKeluar.cancel') {
-      var skc = db.SuratKeluar.find(function (x) { return x.id === p.id; });
-      if (skc) skc.status = 'Dibatalkan';
-      var arcc = db.Archive.find(function (x) { return x.id === p.id; });
-      if (arcc) arcc.status = 'Dibatalkan';
-      save(db); return { ok: true, data: skc };
+      var skC = db.SuratKeluar.find(function (x) { return x.id === p.id; });
+      if (skC) skC.status = 'Dibatalkan';
+      var arcC = db.Archive.find(function (x) { return x.id === p.id; });
+      if (arcC) arcC.status = 'Dibatalkan';
+      save(db); return { ok: true, data: skC };
     }
     if (a === 'suratKeluar.delete') { db.SuratKeluar = db.SuratKeluar.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
 
@@ -369,9 +369,8 @@
     if (a === 'history.list') return { ok: true, data: db.HistoryLog.slice().reverse() };
     if (a === 'users.list') return { ok: true, data: db.Users };
     if (a === 'users.save') {
-      var unm = p.username || (p.email ? p.email.split('@')[0] : 'user');
-      if (p.id) { var u = db.Users.find(function (x) { return x.id === p.id; }); if (u) Object.assign(u, p, { username: unm }); }
-      else db.Users.push(Object.assign({ id: uid('USR'), username: unm, aktif: 'YA', created_at: new Date().toISOString().slice(0, 10) }, p));
+      if (p.id) { var u = db.Users.find(function (x) { return x.id === p.id; }); if (u) Object.assign(u, p); }
+      else db.Users.push(Object.assign({ id: uid('USR'), aktif: 'YA', created_at: new Date().toISOString().slice(0, 10) }, p));
       save(db); return { ok: true, data: p };
     }
     if (a === 'users.delete') { db.Users = db.Users.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }

@@ -447,10 +447,10 @@
           '    <h2 style="margin:0;font-size:1rem">Daftar Pengguna Terdaftar</h2>' +
           '    <button class="btn btn-primary" id="usr-add">' + window.svgIcon('plus') + ' Tambah Pengguna</button>' +
           '  </div>' +
-          '  <div class="tbl-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Email</th><th>Role RBAC</th><th>Unit</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Nama</th><th>Username (User)</th><th>Email</th><th>Role RBAC</th><th>Unit</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>' +
           rows.map(function (u) {
-            return '<tr><td><strong>' + esc(u.nama) + '</strong></td><td style="font-family:monospace">' + esc(u.username || (u.email || '').split('@')[0]) + '</td><td>' + esc(u.email) + '</td><td><span class="badge badge-info">' + esc(u.role) + '</span></td><td>' + esc(u.unit) + '</td><td>' + esc(u.aktif) + '</td>' +
-              '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-eu="' + esc(u.id) + '" title="Edit Pengguna">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-du="' + esc(u.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button></div></td></tr>';
+            return '<tr><td><strong>' + esc(u.nama) + '</strong></td><td style="font-family:monospace">' + esc(u.username || String(u.email || '').split('@')[0]) + '</td><td>' + esc(u.email) + '</td><td><span class="badge badge-info">' + esc(u.role) + '</span></td><td>' + esc(u.unit) + '</td><td>' + esc(u.aktif) + '</td>' +
+              '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-eu="' + esc(u.id) + '" title="Edit">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-du="' + esc(u.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button></div></td></tr>';
           }).join('') +
           '  </tbody></table></div>' +
           '</div>';
@@ -459,9 +459,9 @@
           window.showModal(u.id ? 'Edit Pengguna' : 'Tambah Pengguna',
             '<div class="form-grid">' +
             '  <div class="field"><label>Nama Lengkap</label><input id="u-nm" class="input" value="' + esc(u.nama || '') + '"></div>' +
+            '  <div class="field"><label>Username (User Login)</label><input id="u-unm" class="input" value="' + esc(u.username || '') + '" placeholder="contoh: admin_bni"></div>' +
             '  <div class="field"><label>Email Google</label><input id="u-em" class="input" value="' + esc(u.email || '') + '"></div>' +
-            '  <div class="field"><label>Username (User Login)</label><input id="u-unm" class="input" value="' + esc(u.username || (u.email ? u.email.split('@')[0] : '')) + '" placeholder="contoh: budi.admin"></div>' +
-            '  <div class="field"><label>Password ' + (u.id ? '(Kosongkan jika tidak diubah)' : '') + '</label><input id="u-pwd" type="password" class="input" placeholder="••••••••"></div>' +
+            '  <div class="field"><label>Password ' + (u.id ? '(kosongkan jika tidak diubah)' : '') + '</label><input id="u-pwd" type="password" class="input" placeholder="••••••••"></div>' +
             '  <div class="field"><label>Role RBAC</label><select id="u-rl" class="input">' +
             ['Super Admin', 'Admin', 'Staf Administrasi', 'Staf Gudang'].map(function (rl) { return '<option ' + (u.role === rl ? 'selected' : '') + '>' + rl + '</option>'; }).join('') +
             '  </select></div>' +
@@ -470,10 +470,12 @@
           );
           document.getElementById('u-save').onclick = function () {
             window.T('users.save', {
-              id: u.id || '', nama: document.getElementById('u-nm').value, email: document.getElementById('u-em').value,
-              username: document.getElementById('u-unm').value, password: document.getElementById('u-pwd').value,
+              id: u.id || '', nama: document.getElementById('u-nm').value,
+              username: document.getElementById('u-unm').value,
+              email: document.getElementById('u-em').value,
+              password: document.getElementById('u-pwd').value,
               role: document.getElementById('u-rl').value, unit: document.getElementById('u-un').value, aktif: 'YA'
-            }).then(function () { window.closeModal(); window.toast('User & kredensial tersimpan!', 'ok'); R.muatUlang(true); });
+            }).then(function () { window.closeModal(); window.toast('User tersimpan!', 'ok'); R.muatUlang(true); });
           };
         }
         ctx.on('click', '#usr-add', function () { openU({}); });
