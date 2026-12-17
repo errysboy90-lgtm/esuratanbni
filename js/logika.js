@@ -210,7 +210,7 @@
       var rec = { id: uid('SK'), nomor: nomor, jenis: p.jenis || kode, kode_jenis: kode, tanggal_terbit: d.toISOString().slice(0, 10), perihal: p.perihal, tujuan: p.tujuan || '-', unit: user.unit, penerbit: user.nama, status: ['SPN', 'SPP', 'SJ', 'INV', 'KWT', 'SPY', 'SU', 'BAP', 'BAST'].indexOf(kode) > -1 ? 'Aktif' : 'Draf', file_path: p.file_path || '', qr_code_data: qr, expired_date: exp };
       db.SuratKeluar.push(rec);
       db.Archive.push(Object.assign({}, rec, { qr_code: qr, verifikasi_count: 0 }));
-      db.HistoryLog.push({ id: uid('LOG'), action: 'CREATE', sheet_affected: 'SuratKeluar', field_changed: 'nomor', old_value: '', new_value: nomor, user_email: user.email, timestamp: new Date().toISOString() });
+      db.HistoryLog.push({ id: uid('LOG'), action: 'CREATE', sheet_affected: 'SuratKeluar', field_changed: 'nomor', old_value: '', new_value: nomor, user_email: user.nama || user.username || user.email, timestamp: new Date().toISOString() });
       save(db); return { ok: true, data: rec };
     }
     if (a === 'suratKeluar.update') {

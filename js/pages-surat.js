@@ -94,7 +94,8 @@
         }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada dokumen dengan tenggat waktu.</td></tr>';
 
         var logHtml = (d.recentLogs || []).slice(0, 5).map(function (l) {
-          return '<tr><td style="font-weight:600;color:var(--primary)">' + esc(l.new_value || l.id) + '</td><td>' + esc(l.sheet_affected) + '</td><td style="color:var(--text-muted)">' + esc(String(l.timestamp || '').slice(0, 10)) + '</td><td>' + esc(l.user_email) + '</td><td><span class="badge badge-ok">' + esc(l.action) + '</span></td></tr>';
+          var actor = l.user_email || (window.Sesi.me && (window.Sesi.me.nama || window.Sesi.me.username || window.Sesi.me.email)) || '-';
+          return '<tr><td style="font-weight:600;color:var(--primary)">' + esc(l.new_value || l.id) + '</td><td>' + esc(l.sheet_affected) + '</td><td style="color:var(--text-muted)">' + esc(String(l.timestamp || '').slice(0, 10)) + '</td><td>' + esc(actor) + '</td><td><span class="badge badge-ok">' + esc(l.action) + '</span></td></tr>';
         }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada aktivitas terbaru.</td></tr>';
 
         ctx.el.innerHTML =
