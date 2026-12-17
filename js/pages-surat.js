@@ -58,6 +58,28 @@
       return window.Q('dash.summary', {}).then(function (d) {
         if (ctx.basi()) return;
         var k = d.kpi || {};
+        var trend = d.monthlyTrend || [0,0,0,0,0,0,0,0,0,0,0,0];
+        var maxT = Math.max.apply(null, trend.concat([1]));
+        var pts = trend.map(function (v, idx) {
+          var x = 20 + idx * 51.36;
+          var y = Math.round(180 - (v / maxT) * 145);
+          return { x: Math.round(x), y: y, v: v };
+        });
+        var linePath = 'M ' + pts.map(function (p) { return p.x + ',' + p.y; }).join(' L ');
+        var areaPath = linePath + ' L ' + pts[pts.length - 1].x + ',185 L ' + pts[0].x + ',185 Z';
+        var dotsSvg = pts.map(function (p) {
+          return '<circle cx="' + p.x + '" cy="' + p.y + '" fill="#0d1321" r="3.5" stroke="#00d4ff" stroke-width="2"><title>' + p.v + ' dokumen</title></circle>';
+        }).join('');
+
+        var sd = d.statusDist || { aktif: 0, draf: 0, expired: 0 };
+        var totDist = Math.max(1, sd.aktif + sd.draf + sd.expired);
+        var pctA = Math.round((sd.aktif / totDist) * 100);
+        var pctD = Math.round((sd.draf / totDist) * 100);
+        var pctE = Math.max(0, 100 - pctA - pctD);
+        var C = 351.86;
+        var lenA = (sd.aktif / totDist) * C;
+        var lenD = (sd.draf / totDist) * C;
+        var lenE = (sd.expired / totDist) * C;
         var totalDocs = (k.suratMasuk || 0) + (k.suratKeluar || 0) + (k.suratJalan || 0);
         var radHtml = (d.radarTop10 || []).slice(0, 5).map(function (r) {
           var cls = r.status_warna === 'MERAH' ? 'badge-err' : r.status_warna === 'KUNING' ? 'badge-warn' : 'badge-ok';
@@ -95,9 +117,9 @@
           '        <line stroke="#3c494e" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="600" y1="110" y2="110"></line>' +
           '        <line stroke="#3c494e" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="600" y1="155" y2="155"></line>' +
           '        <line stroke="#3c494e" stroke-opacity="0.5" x1="0" x2="600" y1="185" y2="185"></line>' +
-          '        <path d="M 20,150 L 72,135 L 124,142 L 176,110 L 228,118 L 280,85 L 332,92 L 384,60 L 436,72 L 488,45 L 540,52 L 585,28 L 585,185 L 20,185 Z" fill="url(#cyanAreaGrad)"></path>' +
-          '        <path d="M 20,150 L 72,135 L 124,142 L 176,110 L 228,118 L 280,85 L 332,92 L 384,60 L 436,72 L 488,45 L 540,52 L 585,28" fill="none" stroke="#00d4ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>' +
-          '        <circle cx="585" cy="28" fill="#00d4ff" r="4.5" stroke="#a8e8ff" stroke-width="2"></circle>' +
+          '        <path d="' + areaPath + '" fill="url(#cyanAreaGrad)"></path>' +
+          '        <path d="' + linePath + '" fill="none" stroke="#00d4ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>' +
+          dotsSvg +
           '      </svg>' +
           '    </div>' +
           '    <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:600;color:var(--text-muted);margin-top:8px"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>' +
@@ -106,16 +128,16 @@
           '    <div><h3 style="margin:0;font-size:18px;font-weight:600">Document Status Distribution</h3><p style="margin:2px 0 0;font-size:13px;color:var(--text-muted)">Current repository breakdown</p></div>' +
           '    <div style="display:flex;align-items:center;justify-content:center;position:relative;margin:16px 0">' +
           '      <svg style="width:168px;height:168px;transform:rotate(-90deg)" viewBox="0 0 160 160">' +
-          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#00d4ff" stroke-dasharray="239.2 351.86" stroke-dashoffset="0" stroke-width="22"></circle>' +
-          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#d0bcff" stroke-dasharray="77.4 351.86" stroke-dashoffset="-239.2" stroke-width="22"></circle>' +
-          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#ffb4ab" stroke-dasharray="35.2 351.86" stroke-dashoffset="-316.6" stroke-width="22"></circle>' +
+          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#00d4ff" stroke-dasharray="' + lenA.toFixed(1) + ' ' + C + '" stroke-dashoffset="0" stroke-width="22"></circle>' +
+          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#d0bcff" stroke-dasharray="' + lenD.toFixed(1) + ' ' + C + '" stroke-dashoffset="-' + lenA.toFixed(1) + '" stroke-width="22"></circle>' +
+          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#ffb4ab" stroke-dasharray="' + lenE.toFixed(1) + ' ' + C + '" stroke-dashoffset="-' + (lenA + lenD).toFixed(1) + '" stroke-width="22"></circle>' +
           '      </svg>' +
           '      <div style="position:absolute;text-align:center"><div style="font-size:24px;font-weight:700">' + totalDocs + '</div><div style="font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase">Total</div></div>' +
           '    </div>' +
           '    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--border)">' +
-          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--accent)">Aktif</div><div style="font-size:12px;color:var(--text-muted)">68%</div></div>' +
-          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--secondary)">Draf</div><div style="font-size:12px;color:var(--text-muted)">22%</div></div>' +
-          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--error-strong)">Expired</div><div style="font-size:12px;color:var(--text-muted)">10%</div></div>' +
+          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--accent)">Aktif</div><div style="font-size:12px;color:var(--text-muted)">' + pctA + '% (' + sd.aktif + ')</div></div>' +
+          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--secondary)">Draf</div><div style="font-size:12px;color:var(--text-muted)">' + pctD + '% (' + sd.draf + ')</div></div>' +
+          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--error-strong)">Expired</div><div style="font-size:12px;color:var(--text-muted)">' + pctE + '% (' + sd.expired + ')</div></div>' +
           '    </div>' +
           '  </div>' +
           '</section>' +
@@ -261,11 +283,13 @@
               return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.nomor) + '" title="Salin Nomor">' + window.svgIcon('copy') + '</button></td>' +
                 '<td>' + esc(r.kode_jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.tanggal_terbit) + '</td><td>' + badgeStatus(r.status) + '</td>' +
                 '<td><div style="display:flex;gap:6px">' +
-                '<button class="btn btn-secondary btn-sm" data-qr="' + esc(r.id) + '" title="Preview QR">' + window.svgIcon('qr') + '</button>' +
+                '<button class="btn btn-secondary btn-sm" data-view-sk="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
+                '<button class="btn btn-ghost btn-sm" data-qr="' + esc(r.id) + '" title="Preview QR">' + window.svgIcon('qr') + '</button>' +
                 (r.status === 'Draf' ? '<button class="btn btn-primary btn-sm" data-app="' + esc(r.id) + '" title="Approve">' + window.svgIcon('check') + '</button>' : '') +
-                '<button class="btn btn-ghost btn-sm" data-edit-sk="' + esc(r.id) + '">' + window.svgIcon('edit') + '</button>' +
+                '<button class="btn btn-ghost btn-sm" data-edit-sk="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button>' +
+                '<button class="btn btn-danger btn-sm" data-del-sk="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button>' +
                 '</div></td></tr>';
-            }).join('');
+            }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada surat keluar.</td></tr>';
           }
           drawSk(rows);
 
@@ -274,6 +298,26 @@
             drawSk(rows.filter(function (r) { return (r.nomor + ' ' + r.perihal).toLowerCase().indexOf(q) > -1; }));
           });
           ctx.on('click', '[data-copy]', function (e, el) { window.copyText(el.getAttribute('data-copy')); });
+          ctx.on('click', '[data-view-sk]', function (e, el) {
+            var r = rows.find(function (x) { return x.id === el.getAttribute('data-view-sk'); });
+            if (!r) return;
+            window.showModal('Detail Surat Keluar: ' + r.nomor,
+              '<div style="display:grid;gap:10px;font-size:13.5px">' +
+              '  <div><span style="color:var(--text-muted)">Nomor Surat:</span><br><strong style="font-family:monospace">' + esc(r.nomor) + '</strong></div>' +
+              '  <div><span style="color:var(--text-muted)">Jenis &amp; Tanggal Terbit:</span><br>' + esc(r.jenis) + ' · ' + esc(r.tanggal_terbit) + '</div>' +
+              '  <div><span style="color:var(--text-muted)">Perihal:</span><br><strong>' + esc(r.perihal) + '</strong></div>' +
+              '  <div><span style="color:var(--text-muted)">Tujuan / Penerbit:</span><br>' + esc(r.tujuan || '-') + ' · ' + esc(r.penerbit || '-') + '</div>' +
+              '  <div><span style="color:var(--text-muted)">Status &amp; Masa Berlaku:</span><br>' + badgeStatus(r.status) + ' · s/d ' + esc(r.expired_date || '-') + '</div>' +
+              (r.file_path ? '  <div><a class="btn btn-primary btn-sm" href="' + esc(r.file_path) + '" target="_blank" rel="noopener">Buka Berkas PDF &rarr;</a></div>' : '') +
+              '</div>'
+            );
+          });
+          ctx.on('click', '[data-del-sk]', function (e, el) {
+            var id = el.getAttribute('data-del-sk');
+            modalHapus('Surat Keluar ' + id, function () {
+              window.T('suratKeluar.delete', { id: id }).then(function () { window.toast('Surat Keluar dihapus', 'ok'); R.muatUlang(true); });
+            });
+          });
           ctx.on('click', '[data-app]', function (e, el) {
             window.T('suratKeluar.approve', { id: el.getAttribute('data-app') }).then(function () {
               window.toast('Dokumen disetujui & aktif!', 'ok'); R.muatUlang(true);
@@ -345,47 +389,90 @@
         } else {
           body.innerHTML =
             '<div class="glass-card" style="margin-bottom:16px">' +
-            '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Template Terdaftar (gas-doc-engine)</h3><button class="btn btn-primary btn-sm" id="de-new-doc">+ Isi Form Template</button></div>' +
+            '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px">' +
+            '    <h3 style="margin:0">Template Terdaftar (gas-doc-engine)</h3>' +
+            '    <div style="display:flex;gap:8px">' +
+            '      <button class="btn btn-ghost btn-sm" id="de-add-tpl">+ Tambah / Pindai Template</button>' +
+            '      <button class="btn btn-primary btn-sm" id="de-new-doc">+ Isi Form Template</button>' +
+            '    </div>' +
+            '  </div>' +
             '  <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Nama Template</th><th>Engine</th><th>Field Terdeteksi</th></tr></thead><tbody>' +
-            tpls.map(function (t) {
+            (tpls.map(function (t) {
               var fields = []; try { fields = JSON.parse(t.bidang || '[]'); } catch (e) {}
               return '<tr><td><strong>' + esc(t.kode) + '</strong></td><td>' + esc(t.nama) + '</td><td><span class="badge badge-info">' + esc(t.engine) + '</span></td><td>' + fields.map(function (f) { return f.key; }).join(', ') + '</td></tr>';
-            }).join('') +
+            }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Belum ada template. Klik "+ Tambah / Pindai Template".</td></tr>') +
             '  </tbody></table></div>' +
             '</div>' +
             '<div class="glass-card">' +
             '  <h3 style="margin:0 0 12px">Antrean Persetujuan & Terbit Dokumen</h3>' +
             '  <div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Nomor Terbit</th><th>Status</th><th>Kode Verifikasi</th><th>Aksi</th></tr></thead><tbody>' +
             (deDocs.map(function (d) {
-              return '<tr><td>' + esc(d.id) + '</td><td><strong>' + esc(d.nomor || '-') + '</strong></td><td>' + badgeStatus(d.status) + '</td><td style="font-family:monospace">' + esc(d.kodeVerifikasi) + '</td><td>' +
-                (d.status !== 'TERBIT' ? '<button class="btn btn-primary btn-sm" data-terbit="' + esc(d.id) + '">Setujui & Terbitkan (PIN)</button>' : '<span class="badge badge-ok">Beku Permanen</span>') + '</td></tr>';
+              return '<tr><td>' + esc(d.id) + '</td><td><strong>' + esc(d.nomor || '-') + '</strong></td><td>' + badgeStatus(d.status) + '</td><td style="font-family:monospace">' + esc(d.kodeVerifikasi) + '</td><td><div style="display:flex;gap:6px">' +
+                '<button class="btn btn-secondary btn-sm" data-view-de="' + esc(d.id) + '" title="Lihat">' + window.svgIcon('eye') + '</button>' +
+                (d.status !== 'TERBIT' ? '<button class="btn btn-primary btn-sm" data-terbit="' + esc(d.id) + '">Setujui & Terbitkan (PIN)</button>' : '<span class="badge badge-ok">Beku Permanen</span>') + '</div></td></tr>';
             }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada dokumen dari Doc Engine.</td></tr>') +
             '  </tbody></table></div>' +
             '</div>';
 
-          ctx.on('click', '#de-new-doc', function () {
-            var tpl = tpls[0]; if (!tpl) return;
-            var fields = []; try { fields = JSON.parse(tpl.bidang || '[]'); } catch (e) {}
-            window.showModal('Form Otomatis: ' + tpl.nama,
+          ctx.on('click', '#de-add-tpl', function () {
+            window.showModal('Tambah / Pindai Template Dokumen',
               '<div class="form-grid">' +
-              fields.map(function (f) {
-                return '<div class="field form-full"><label>' + esc(f.label) + '</label>' +
-                  (f.type === 'textarea' ? '<textarea id="de-f-' + f.key + '" class="input" rows="3"></textarea>' : '<input id="de-f-' + f.key + '" class="input">') + '</div>';
-              }).join('') +
-              '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-primary" id="de-sub">Simpan Draf & Ajukan TTD</button></div>'
+              '  <div class="field"><label>Kode Template</label><input id="dt-kd" class="input" value="TPL-SPN"></div>' +
+              '  <div class="field"><label>Nama Template</label><input id="dt-nm" class="input" placeholder="Template Surat Penawaran"></div>' +
+              '  <div class="field form-full"><label>Google Docs / Sheets File ID (atau biarkan MANUAL)</label><input id="dt-fid" class="input" value="MANUAL"></div>' +
+              '  <div class="field form-full"><label>Daftar Placeholder {{...}}</label><textarea id="dt-txt" class="input" rows="3">{{PERIHAL}} {{TUJUAN}} {{NILAI_PENAWARAN}} {{ISI}}</textarea></div>' +
+              '</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="dt-save">Pindai &amp; Simpan Template</button></div>'
             );
+            document.getElementById('dt-save').onclick = function () {
+              window.T('de.template.pindai', {
+                kode: document.getElementById('dt-kd').value, nama: document.getElementById('dt-nm').value,
+                fileId: document.getElementById('dt-fid').value, sampleText: document.getElementById('dt-txt').value
+              }).then(function () { window.closeModal(); window.toast('Template berhasil ditambahkan!', 'ok'); R.muatUlang(true); })
+                .catch(function (err) { window.toast(err.message, 'err'); });
+            };
+          });
+
+          ctx.on('click', '#de-new-doc', function () {
+            if (!tpls.length) return window.toast('Belum ada template. Klik "+ Tambah / Pindai Template" terlebih dahulu.', 'err');
+            function renderFields(tpl) {
+              var fields = []; try { fields = JSON.parse(tpl.bidang || '[]'); } catch (e) {}
+              document.getElementById('de-dyn-fields').innerHTML = fields.map(function (f) {
+                return '<div class="field form-full"><label>' + esc(f.label) + '</label>' +
+                  (f.type === 'textarea' ? '<textarea id="de-f-' + f.key + '" class="input" rows="3"></textarea>' : '<input id="de-f-' + f.key + '" type="' + (f.type || 'text') + '" class="input">') + '</div>';
+              }).join('');
+              return fields;
+            }
+            window.showModal('Isi Form Otomatis Doc Engine',
+              '<div class="form-grid">' +
+              '  <div class="field form-full"><label>Pilih Template</label><select id="de-tpl-sel" class="input">' +
+              tpls.map(function (t, i) { return '<option value="' + i + '">' + esc(t.kode + ' — ' + t.nama) + '</option>'; }).join('') +
+              '  </select></div>' +
+              '  <div id="de-dyn-fields" class="form-full form-grid"></div>' +
+              '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-primary" id="de-sub">Simpan Draf &amp; Ajukan TTD</button></div>'
+            );
+            var activeTpl = tpls[0];
+            var activeFields = renderFields(activeTpl);
+            document.getElementById('de-tpl-sel').onchange = function () {
+              activeTpl = tpls[Number(this.value)];
+              activeFields = renderFields(activeTpl);
+            };
             document.getElementById('de-sub').onclick = function () {
               var isian = {};
-              fields.forEach(function (f) { isian[f.key] = document.getElementById('de-f-' + f.key).value; });
-              window.T('de.dokumen.buat', { templateId: tpl.id, dataIsian: isian }).then(function () {
+              activeFields.forEach(function (f) { var el = document.getElementById('de-f-' + f.key); if (el) isian[f.key] = el.value; });
+              window.T('de.dokumen.buat', { templateId: activeTpl.id, dataIsian: isian }).then(function () {
                 window.closeModal(); window.toast('Diajukan untuk tanda tangan pejabat!', 'ok'); R.muatUlang(true);
-              });
+              }).catch(function (err) { window.toast(err.message, 'err'); });
             };
+          });
+          ctx.on('click', '[data-view-de]', function (e, el) {
+            var d = deDocs.find(function (x) { return x.id === el.getAttribute('data-view-de'); });
+            if (!d) return;
+            window.showModal('Detail Dokumen: ' + (d.nomor || d.id), '<pre style="white-space:pre-wrap;font-size:12.5px">' + esc(d.dataIsian) + '</pre>');
           });
           ctx.on('click', '[data-terbit]', function (e, el) {
             window.T('de.dokumen.terbitkan', { dokumenId: el.getAttribute('data-terbit'), bypass: true }).then(function (doc) {
               window.toast('Dokumen Resmi Terbit: ' + doc.nomor, 'ok'); R.muatUlang(true);
-            });
+            }).catch(function (err) { window.toast(err.message, 'err'); });
           });
         }
 
@@ -407,9 +494,12 @@
         var sjs = res[0], brgs = res[1];
         ctx.el.innerHTML =
           '<div class="glass-card">' +
-          '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
+          '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px">' +
           '    <h2 style="margin:0;font-size:1rem">Daftar Surat Jalan Massal (Batch)</h2>' +
-          '    <button class="btn btn-primary" id="sj-new">' + window.svgIcon('plus') + ' Buat Batch Surat Jalan</button>' +
+          '    <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          '      <button class="btn btn-secondary btn-sm" id="sj-tpl-btn">' + window.svgIcon('download') + ' Form Template Excel (Opsional)</button>' +
+          '      <button class="btn btn-primary" id="sj-new">' + window.svgIcon('plus') + ' Buat Batch Surat Jalan</button>' +
+          '    </div>' +
           '  </div>' +
           '  <div class="tbl-wrap"><table><thead><tr><th>Nomor SJ</th><th>Tanggal</th><th>Penerima</th><th>Status</th><th>Cetak</th><th>Aksi</th></tr></thead><tbody>' +
           sjs.map(function (r) {
@@ -418,6 +508,65 @@
           }).join('') +
           '  </tbody></table></div>' +
           '</div>';
+
+        ctx.on('click', '#sj-tpl-btn', function () {
+          window.showModal('Form Template Excel Surat Jalan Batch (Opsional)',
+            '<div style="display:grid;gap:16px">' +
+            '  <div class="glass-card" style="padding:14px">' +
+            '    <h4 style="margin:0 0 6px">1. Unduh Template Excel (.xlsx)</h4>' +
+            '    <p style="margin:0 0 10px;font-size:12.5px;color:var(--text-muted)">Berisi kolom standar: <code>Kode_Barang</code>, <code>Deskripsi</code>, <code>Qty</code>, <code>Penerima</code>, <code>Alamat</code>, <code>Supir</code>, <code>Kendaraan</code>.</p>' +
+            '    <button class="btn btn-ghost btn-sm" id="sj-dl-xlsx">' + window.svgIcon('download') + ' Unduh Template_SJ_Batch.xlsx</button>' +
+            '  </div>' +
+            '  <div class="glass-card" style="padding:14px">' +
+            '    <h4 style="margin:0 0 6px">2. Unggah File Excel Terisi</h4>' +
+            '    <input id="sj-up-xlsx" type="file" accept=".xlsx,.xls,.csv" class="input">' +
+            '    <div id="sj-xlsx-preview" style="margin-top:10px;font-size:12.5px;color:var(--text-muted)"></div>' +
+            '  </div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="sj-import-go">Terbitkan SJ dari Excel</button></div>'
+          );
+          var parsedBatch = null;
+          document.getElementById('sj-dl-xlsx').onclick = function () {
+            if (!window.XLSX) return window.toast('Library SheetJS sedang dimuat...', 'err');
+            var sample = brgs.slice(0, 2).map(function (b) {
+              return { Kode_Barang: b.kode_barang, Deskripsi: b.deskripsi, Qty: 5, Penerima: 'Cabang BNI Pusat', Alamat: 'Jl. Sudirman No. 1', Supir: 'Budi', Kendaraan: 'B 1234 ABC' };
+            });
+            if (!sample.length) sample = [{ Kode_Barang: 'KRT-A4-80', Deskripsi: 'Kertas HVS A4', Qty: 5, Penerima: 'Cabang BNI', Alamat: 'Jakarta', Supir: 'Budi', Kendaraan: 'B 1234 ABC' }];
+            var wb = window.XLSX.utils.book_new();
+            window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sample), 'Template_SJ');
+            window.XLSX.writeFile(wb, 'Template_Surat_Jalan_Batch.xlsx');
+          };
+          document.getElementById('sj-up-xlsx').onchange = function (e) {
+            var f = e.target.files[0]; if (!f || !window.XLSX) return;
+            var rd = new FileReader();
+            rd.onload = function (ev) {
+              var wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+              var rowsX = window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+              var items = [];
+              rowsX.forEach(function (rx) {
+                var br = brgs.find(function (b) { return String(b.kode_barang).toUpperCase() === String(rx.Kode_Barang || '').toUpperCase().trim(); });
+                if (br && Number(rx.Qty) > 0) items.push({ id: br.id, kode_barang: br.kode_barang, deskripsi: br.deskripsi, satuan: br.satuan, qty: Number(rx.Qty) });
+              });
+              parsedBatch = {
+                penerima: (rowsX[0] && rowsX[0].Penerima) || 'Penerima Excel',
+                alamat: (rowsX[0] && rowsX[0].Alamat) || '-',
+                supir: (rowsX[0] && rowsX[0].Supir) || '-',
+                kendaraan: (rowsX[0] && rowsX[0].Kendaraan) || '-',
+                items: items
+              };
+              document.getElementById('sj-xlsx-preview').innerHTML = items.length
+                ? '<span class="badge badge-ok">' + items.length + ' item cocok dengan Tracking Barang · Penerima: ' + esc(parsedBatch.penerima) + '</span>'
+                : '<span class="badge badge-err">Tidak ada Kode_Barang yang cocok dengan Tracking Barang.</span>';
+            };
+            rd.readAsArrayBuffer(f);
+          };
+          document.getElementById('sj-import-go').onclick = function () {
+            if (!parsedBatch || !parsedBatch.items.length) return window.toast('Unggah file Excel dengan Kode_Barang yang valid terlebih dahulu.', 'err');
+            window.T('suratJalan.createBatch', parsedBatch).then(function (created) {
+              window.closeModal(); window.toast('Batch SJ Excel Terbit: ' + created.nomor_sj, 'ok'); R.muatUlang(true);
+            }).catch(function (err) { window.toast(err.message, 'err'); });
+          };
+        });
 
         ctx.on('click', '#sj-new', function () {
           window.showModal('Buat Batch Surat Jalan',
@@ -474,7 +623,7 @@
   });
 
   // 5-8. KONTRAK KELUAR, KONTRAK MASUK, E-FAKTUR, ARSIP PENTING
-  function daftarCrudSederhana(id, judul, listAct, saveAct, cols, fields, rowMapper) {
+  function daftarCrudSederhana(id, judul, listAct, saveAct, cols, fields, rowMapper, delAct, folderKey) {
     R.daftar(id, {
       judul: judul,
       muat: function () { return [[listAct, {}]]; },
@@ -489,7 +638,11 @@
             '  </div>' +
             '  <div class="tbl-wrap"><table><thead><tr>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '<th>Aksi</th></tr></thead><tbody>' +
             (rows.map(function (r) {
-              return '<tr>' + rowMapper(r) + '<td><button class="btn btn-ghost btn-sm" data-edit-crud="' + esc(r.id) + '">' + window.svgIcon('edit') + ' Edit</button></td></tr>';
+              return '<tr>' + rowMapper(r) + '<td><div style="display:flex;gap:6px">' +
+                '<button class="btn btn-secondary btn-sm" data-view-crud="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
+                '<button class="btn btn-ghost btn-sm" data-edit-crud="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button>' +
+                (delAct ? '<button class="btn btn-danger btn-sm" data-del-crud="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button>' : '') +
+                '</div></td></tr>';
             }).join('') || '<tr><td colspan="' + (cols.length + 1) + '" style="text-align:center;color:var(--text-muted)">Belum ada data.</td></tr>') +
             '  </tbody></table></div>' +
             '</div>';
@@ -501,19 +654,49 @@
                 return '<div class="field ' + (f.full ? 'form-full' : '') + '"><label>' + f.label + '</label>' +
                   '<input id="cf-' + f.key + '" type="' + (f.type || 'text') + '" class="input" value="' + esc(r[f.key] || f.def || '') + '"></div>';
               }).join('') +
-              '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-primary" id="cf-save">Simpan</button></div>'
+              (folderKey ? '<div class="field form-full"><label>Upload Berkas Dokumen (PDF / Gambar, Max 15 MB)</label><input id="cf-file" type="file" class="input"></div>' : '') +
+              '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="cf-save">Simpan</button></div>'
             );
-            document.getElementById('cf-save').onclick = function () {
-              var pay = { id: r.id || '' };
-              fields.forEach(function (f) { pay[f.key] = document.getElementById('cf-' + f.key).value; });
-              window.T(saveAct, pay).then(function () { window.closeModal(); window.toast('Tersimpan!', 'ok'); R.muatUlang(true); });
+            document.getElementById('cf-save').onclick = async function () {
+              try {
+                var pay = { id: r.id || '', file_path: r.file_path || '' };
+                fields.forEach(function (f) { pay[f.key] = document.getElementById('cf-' + f.key).value; });
+                var fEl = document.getElementById('cf-file');
+                if (fEl && fEl.files[0]) {
+                  pay.file_path = await window.uploadFileChunked(fEl.files[0], folderKey);
+                }
+                await window.T(saveAct, pay);
+                window.closeModal(); window.toast('Tersimpan!', 'ok'); R.muatUlang(true);
+              } catch (err) {
+                window.toast('Gagal unggah/simpan: ' + (err.message || err), 'err');
+              }
             };
           }
           ctx.on('click', '[data-add-crud]', function () { openForm({}); });
+          ctx.on('click', '[data-view-crud]', function (e, el) {
+            var r = rows.find(function (x) { return x.id === el.getAttribute('data-view-crud'); });
+            if (!r) return;
+            window.showModal('Detail ' + judul,
+              '<div style="display:grid;gap:10px;font-size:13.5px">' +
+              Object.keys(r).filter(function (k) { return k !== 'id' && r[k] !== ''; }).map(function (k) {
+                if (k === 'file_path') return '<div><a class="btn btn-primary btn-sm" href="' + esc(r[k]) + '" target="_blank" rel="noopener">Buka Berkas Terlampir &rarr;</a></div>';
+                return '<div><span style="color:var(--text-muted);text-transform:uppercase;font-size:11px">' + esc(k.replace(/_/g, ' ')) + '</span><br><strong>' + esc(r[k]) + '</strong></div>';
+              }).join('') +
+              '</div>'
+            );
+          });
           ctx.on('click', '[data-edit-crud]', function (e, el) {
             var r = rows.find(function (x) { return x.id === el.getAttribute('data-edit-crud'); });
             if (r) openForm(r);
           });
+          if (delAct) {
+            ctx.on('click', '[data-del-crud]', function (e, el) {
+              var id = el.getAttribute('data-del-crud');
+              modalHapus(judul + ' ' + id, function () {
+                window.T(delAct, { id: id }).then(function () { window.toast('Data dihapus', 'ok'); R.muatUlang(true); });
+              });
+            });
+          }
         });
       }
     });
@@ -528,7 +711,8 @@
       { key: 'tanggal_mulai', label: 'Tanggal Mulai', type: 'date' },
       { key: 'tanggal_akhir', label: 'Tanggal Akhir', type: 'date' }
     ],
-    function (r) { return '<td><strong>' + esc(r.nomor) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + esc(r.perihal) + '</td><td>' + rp(r.nilai) + '</td><td>' + esc(r.tanggal_akhir) + '</td><td>' + badgeStatus(r.status) + '</td>'; }
+    function (r) { return '<td><strong>' + esc(r.nomor) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + esc(r.perihal) + '</td><td>' + rp(r.nilai) + '</td><td>' + esc(r.tanggal_akhir) + '</td><td>' + badgeStatus(r.status) + '</td>'; },
+    'kontrakKeluar.delete', 'FOLDER_KONTRAK'
   );
 
   daftarCrudSederhana('kontrak-masuk', 'Kontrak Masuk', 'kontrakMasuk.list', 'kontrakMasuk.save',
@@ -540,7 +724,8 @@
       { key: 'nilai', label: 'Nilai (Rp)', type: 'number' },
       { key: 'tanggal_akhir', label: 'Tanggal Akhir', type: 'date' }
     ],
-    function (r) { return '<td><strong style="font-family:monospace">' + esc(r.nomor_eksternal) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + esc(r.perihal) + '</td><td>' + rp(r.nilai) + '</td><td>' + esc(r.tanggal_akhir) + '</td><td>' + badgeStatus(r.status) + '</td>'; }
+    function (r) { return '<td><strong style="font-family:monospace">' + esc(r.nomor_eksternal) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + esc(r.perihal) + '</td><td>' + rp(r.nilai) + '</td><td>' + esc(r.tanggal_akhir) + '</td><td>' + badgeStatus(r.status) + '</td>'; },
+    null, 'FOLDER_KONTRAK'
   );
 
   daftarCrudSederhana('e-faktur', 'E-Faktur (Coretax DJP)', 'efaktur.list', 'efaktur.save',
@@ -553,7 +738,8 @@
       { key: 'status_coretax', label: 'Status Coretax (Normal/Pengganti)', def: 'Normal' },
       { key: 'catatan', label: 'Catatan', full: true }
     ],
-    function (r) { return '<td><strong style="font-family:monospace">' + esc(r.nomor_faktur) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + rp(r.jumlah) + '</td><td>' + rp(r.ppn) + '</td><td>' + esc(r.tanggal_faktur) + '</td><td>' + badgeStatus(r.status_coretax) + '</td>'; }
+    function (r) { return '<td><strong style="font-family:monospace">' + esc(r.nomor_faktur) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + rp(r.jumlah) + '</td><td>' + rp(r.ppn) + '</td><td>' + esc(r.tanggal_faktur) + '</td><td>' + badgeStatus(r.status_coretax) + '</td>'; },
+    null, 'FOLDER_EFAKTUR'
   );
 
   daftarCrudSederhana('arsip-penting', 'Arsip Penting & Legal', 'arsipPenting.list', 'arsipPenting.save',
@@ -564,6 +750,7 @@
       { key: 'lokasi_fisik', label: 'Lokasi Fisik' },
       { key: 'expired_date', label: 'Tanggal Kedaluwarsa', type: 'date' }
     ],
-    function (r) { return '<td><strong>' + esc(r.kode_arsip) + '</strong></td><td>' + esc(r.judul) + '</td><td>' + esc(r.kategori) + '</td><td>' + esc(r.lokasi_fisik) + '</td><td>' + esc(r.expired_date || '-') + '</td><td>' + badgeStatus(r.status) + '</td>'; }
+    function (r) { return '<td><strong>' + esc(r.kode_arsip) + '</strong></td><td>' + esc(r.judul) + '</td><td>' + esc(r.kategori) + '</td><td>' + esc(r.lokasi_fisik) + '</td><td>' + esc(r.expired_date || '-') + '</td><td>' + badgeStatus(r.status) + '</td>'; },
+    null, 'FOLDER_ARSIP_PENTING'
   );
 })();

@@ -153,6 +153,12 @@
     }
     if (a === 'dash.summary') {
       var rad2 = calcRadar(db);
+      var mt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      function cm(arr, f) { (arr || []).forEach(function (r) { var m = parseInt(String(r[f] || '').slice(5, 7), 10); if (m >= 1 && m <= 12) mt[m - 1]++; }); }
+      cm(db.SuratMasuk, 'tanggal'); cm(db.SuratKeluar, 'tanggal_terbit'); cm(db.SuratJalan, 'tanggal');
+      var expC = rad2.filter(function (x) { return x.hari_sisa < 0; }).length;
+      var drfC = db.SuratKeluar.filter(function (x) { return String(x.status).toLowerCase() === 'draf'; }).length;
+      var aktC = Math.max(0, db.SuratKeluar.length + db.KontrakKeluar.length + db.KontrakMasuk.length - drfC - expC);
       return {
         ok: true,
         data: {
@@ -160,9 +166,11 @@
             suratMasuk: db.SuratMasuk.length, suratKeluar: db.SuratKeluar.length,
             suratJalan: db.SuratJalan.length, kontrakAktif: db.KontrakKeluar.length + db.KontrakMasuk.length,
             eFaktur: db.EFaktur.length,
-            expiredCount: rad2.filter(function (x) { return x.hari_sisa < 0; }).length,
+            expiredCount: expC,
             warningCount: rad2.filter(function (x) { return x.hari_sisa >= 0 && x.hari_sisa <= 30; }).length
           },
+          monthlyTrend: mt,
+          statusDist: { aktif: aktC, draf: drfC, expired: expC },
           radarTop10: rad2.slice(0, 10),
           recentLogs: db.HistoryLog.slice(-6).reverse()
         }
@@ -242,6 +250,7 @@
       else db.KontrakKeluar.push(Object.assign({ id: uid('KK'), nomor: 'KTR-OUT-' + pad3(db.KontrakKeluar.length + 1) + '/2026', status: 'Aktif' }, p));
       save(db); return { ok: true, data: p };
     }
+    if (a === 'kontrakKeluar.delete') { db.KontrakKeluar = db.KontrakKeluar.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
     if (a === 'kontrakMasuk.list') return { ok: true, data: db.KontrakMasuk.slice().reverse() };
     if (a === 'kontrakMasuk.save') {
       if (p.id) { var km = db.KontrakMasuk.find(function (x) { return x.id === p.id; }); if (km) Object.assign(km, p); }
@@ -283,6 +292,15 @@
     }
 
     if (a === 'de.template.list') return { ok: true, data: db.DE_Template };
+    if (a === 'de.template.pindai') {
+      var fields = [{ key: 'PERIHAL', label: 'Perihal Dokumen', type: 'text' }, { key: 'TUJUAN', label: 'Tujuan', type: 'text' }, { key: 'ISI', label: 'Isi Surat', type: 'textarea' }];
+      if (p.sampleText) {
+        var ms = String(p.sampleText).match(/\{\{\s*([A-Z0-9_]+)\s*\}\}/g) || [];
+        if (ms.length) fields = ms.map(function (m) { var k = m.replace(/\{\{|\}\}/g, '').trim(); return { key: k, label: k.replace(/_/g, ' '), type: /ISI|CATATAN/i.test(k) ? 'textarea' : 'text' }; });
+      }
+      var tplNew = { id: uid('TPL'), kode: p.kode || 'TPL-NEW', nama: p.nama, modul: 'SuratKeluar', engine: p.engine || 'docs', fileId: p.fileId || 'MANUAL', bidang: JSON.stringify(fields), versi: 1, aktif: 'YA' };
+      db.DE_Template.push(tplNew); save(db); return { ok: true, data: tplNew };
+    }
     if (a === 'de.pejabat.list') return { ok: true, data: db.DE_Pejabat };
     if (a === 'de.dokumen.list') return { ok: true, data: db.DE_Dokumen.slice().reverse() };
     if (a === 'de.dokumen.buat') {

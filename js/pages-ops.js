@@ -213,7 +213,7 @@
           '  <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Deskripsi</th><th>Stok</th><th>Terkirim</th><th>Lokasi</th><th>Aksi</th></tr></thead><tbody>' +
           rows.map(function (r) {
             return '<tr><td><strong>' + esc(r.kode_barang) + '</strong></td><td>' + esc(r.deskripsi) + '</td><td><strong>' + r.qty_stock + '</strong> ' + esc(r.satuan) + '</td><td>' + (r.qty_shipped || 0) + '</td><td>' + esc(r.lokasi_gudang) + '</td>' +
-              '<td><button class="btn btn-ghost btn-sm" data-ebrg="' + esc(r.id) + '">' + window.svgIcon('edit') + '</button></td></tr>';
+              '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-ebrg="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-dbrg="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button></div></td></tr>';
           }).join('') +
           '  </tbody></table></div>' +
           '</div>';
@@ -240,6 +240,20 @@
         ctx.on('click', '[data-ebrg]', function (e, el) {
           var r = rows.find(function (x) { return x.id === el.getAttribute('data-ebrg'); });
           if (r) openBrg(r);
+        });
+        ctx.on('click', '[data-dbrg]', function (e, el) {
+          var id = el.getAttribute('data-dbrg');
+          window.showModal('Konfirmasi Hapus Barang',
+            '<p style="margin:0 0 18px;color:var(--text-muted)">Apakah Anda yakin ingin menghapus barang <strong>' + esc(id) + '</strong>?</p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-danger" id="cf-del-brg">Ya, Hapus</button></div>'
+          );
+          setTimeout(function () {
+            var b = document.getElementById('cf-del-brg');
+            if (b) b.onclick = function () {
+              window.closeModal();
+              window.T('barang.delete', { id: id }).then(function () { window.toast('Barang dihapus!', 'ok'); R.muatUlang(true); });
+            };
+          }, 30);
         });
       });
     }
