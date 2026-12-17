@@ -100,43 +100,51 @@
 
       var navHtml = '';
       window.Router.MENU_DEF.forEach(function (m) {
-        if (m.group) {
-          navHtml += '<div class="sb-group">' + m.group + '</div>';
-          return;
-        }
+        if (m.group) return;
         if (m.roles && m.roles.indexOf(me.role) === -1) return;
-        var bVal = m.badgeKey && badge[m.badgeKey] ? '<span class="sb-badge">' + badge[m.badgeKey] + '</span>' : '';
-        navHtml += '<a class="sb-link" href="#/' + m.id + '">' + window.svgIcon(m.icon) + '<span>' + m.label + '</span>' + bVal + '</a>';
+        var bCls = m.badgeKey === 'radarExpired' ? 'sb-badge warn' : 'sb-badge';
+        var bVal = m.badgeKey && badge[m.badgeKey] ? '<span class="' + bCls + '">' + badge[m.badgeKey] + '</span>' : '';
+        navHtml += '<a class="sb-link" href="#/' + m.id + '"><div class="sb-link-in">' + window.svgIcon(m.icon) + '<span>' + m.label + '</span></div>' + bVal + '</a>';
       });
 
       root.innerHTML =
+        '<div class="ambient-glows" aria-hidden="true"><div class="glow-1"></div><div class="glow-2"></div></div>' +
         '<div class="app-shell">' +
         '  <aside class="sidebar" id="sidebar">' +
         '    <div class="sb-head">' +
-        '      <div style="display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px">' +
-        '        <span class="lp-brand-bars"><span></span><span></span><span></span></span>' +
-        '        <span>e-SURAT <span style="color:var(--accent)">BNI</span></span>' +
+        '      <div style="display:flex;align-items:center;gap:12px;min-width:0">' +
+        '        <div class="sb-logo-box">' + window.svgIcon('contract') + '</div>' +
+        '        <div style="min-width:0"><div style="font-weight:700;font-size:15px;color:var(--primary);line-height:1.2">e-SURAT UMKM</div><div style="font-size:10px;font-weight:600;color:var(--text-muted);letter-spacing:0.06em">Admin Panel</div></div>' +
         '      </div>' +
         '      <button class="btn btn-ghost btn-sm menu-btn" id="sb-close">✕</button>' +
         '    </div>' +
         '    <nav class="sb-nav" aria-label="Menu Admin">' + navHtml + '</nav>' +
         '    <div class="sb-foot">' +
-        '      <div style="flex:1;min-width:0">' +
-        '        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + window.esc(me.nama) + '</div>' +
-        '        <div style="font-size:11px;color:var(--accent)">' + window.esc(me.role) + '</div>' +
+        '      <div style="display:flex;align-items:center;gap:8px;min-width:0">' +
+        '        <span class="pulse-dot"></span>' +
+        '        <span style="font-size:11px;font-weight:600;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + window.esc(me.role) + '</span>' +
         '      </div>' +
         '      <button class="btn btn-ghost btn-sm" id="btn-logout" title="Keluar">' + window.svgIcon('logout') + '</button>' +
         '    </div>' +
         '  </aside>' +
         '  <div class="main-wrap">' +
         '    <header class="topbar">' +
-        '      <div style="display:flex;align-items:center;gap:12px">' +
+        '      <div style="display:flex;align-items:center;gap:14px">' +
         '        <button class="btn btn-ghost btn-sm menu-btn" id="sb-open" aria-label="Buka Menu">' + window.svgIcon('menu') + '</button>' +
-        '        <h1 id="page-title" style="margin:0;font-size:1.15rem;font-weight:700">Dashboard</h1>' +
+        '        <nav class="hide-sm" style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="color:var(--text-muted)">e-SURAT</span><span style="color:var(--outline)">&gt;</span><span id="page-title" style="color:var(--primary);font-weight:600">Dashboard</span></nav>' +
+        '        <div class="hide-sm" style="position:relative;margin-left:10px">' +
+        '          <span style="position:absolute;left:10px;top:9px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
+        '          <input id="tb-global-search" class="tb-search" placeholder="Search documents, QR, users..." type="text">' +
+        '        </div>' +
         '      </div>' +
-        '      <div style="display:flex;align-items:center;gap:8px">' +
+        '      <div style="display:flex;align-items:center;gap:10px">' +
         '        <button class="btn btn-ghost btn-sm" id="btn-refresh" title="Segarkan Data">' + window.svgIcon('refresh') + '<span class="hide-sm">Segarkan</span></button>' +
-        '        <button class="btn btn-ghost btn-sm" id="btn-theme" title="Ubah Tema Gelap/Terang">' + window.svgIcon('sun') + '</button>' +
+        '        <button class="btn btn-ghost btn-sm" id="btn-theme" title="Ubah Tema Gelap/Terang">' + window.svgIcon('moon') + '</button>' +
+        '        <div style="width:1px;height:22px;background:var(--border)"></div>' +
+        '        <div style="display:flex;align-items:center;gap:8px">' +
+        '          <div style="width:32px;height:32px;border-radius:9999px;background:rgba(0,212,255,0.18);border:1px solid rgba(0,212,255,0.4);color:var(--primary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">' + window.esc((me.nama || 'A').slice(0, 2).toUpperCase()) + '</div>' +
+        '          <div class="hide-sm" style="line-height:1.2"><div style="font-size:12.5px;font-weight:600">' + window.esc(me.nama) + '</div><div style="font-size:10.5px;color:var(--text-muted)">' + window.esc(me.email) + '</div></div>' +
+        '        </div>' +
         '      </div>' +
         '    </header>' +
         '    <main class="isi-wrap" id="isi-utama"></main>' +
@@ -151,6 +159,10 @@
 
       document.getElementById('btn-theme').onclick = App.toggleTheme;
       document.getElementById('btn-refresh').onclick = function () { window.Router.muatUlang(true); };
+      var tbSearch = document.getElementById('tb-global-search');
+      if (tbSearch) tbSearch.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') window.Router.buka('archive-search');
+      });
       document.getElementById('btn-logout').onclick = function () {
         window.Sesi.hapus();
         window.Router.hapusState();

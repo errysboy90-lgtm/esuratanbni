@@ -50,50 +50,91 @@
     }, 30);
   }
 
-  // 1. DASHBOARD
+  // 1. DASHBOARD (1:1 Stitch admin_dashboard_w_07)
   R.daftar('dashboard', {
-    judul: 'Dashboard Operasional',
+    judul: 'Dashboard',
     muat: function () { return [['dash.summary', {}]]; },
     render: function (ctx) {
       return window.Q('dash.summary', {}).then(function (d) {
         if (ctx.basi()) return;
         var k = d.kpi || {};
-        var radHtml = (d.radarTop10 || []).map(function (r) {
+        var totalDocs = (k.suratMasuk || 0) + (k.suratKeluar || 0) + (k.suratJalan || 0);
+        var radHtml = (d.radarTop10 || []).slice(0, 5).map(function (r) {
           var cls = r.status_warna === 'MERAH' ? 'badge-err' : r.status_warna === 'KUNING' ? 'badge-warn' : 'badge-ok';
-          var txt = r.hari_sisa < 0 ? 'Expired ' + Math.abs(r.hari_sisa) + ' hr' : r.hari_sisa + ' hari lagi';
-          return '<tr><td><strong>' + esc(r.nomor) + '</strong><br><span style="font-size:12px;color:var(--text-muted)">' + esc(r.jenis_dokumen) + '</span></td><td>' + esc(r.perihal) + '</td><td>' + esc(r.expired_date) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td></tr>';
-        }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Belum ada dokumen dengan tenggat waktu.</td></tr>';
+          var txt = r.hari_sisa < 0 ? r.hari_sisa + ' Hari' : r.hari_sisa + ' Hari';
+          var lbl = r.status_warna === 'MERAH' ? 'Expired' : r.status_warna === 'KUNING' ? 'Segera' : 'Aman';
+          return '<tr><td style="font-weight:500">' + esc(r.perihal) + '</td><td style="color:var(--text-muted)">' + esc(r.expired_date) + '</td><td style="font-weight:600;color:' + (r.hari_sisa < 0 ? 'var(--error-strong)' : 'var(--tertiary)') + '">' + txt + '</td><td><span class="badge ' + cls + '">' + lbl + '</span></td><td><a href="#/radar-tenggat" style="color:var(--accent);font-size:12px;font-weight:600">View</a></td></tr>';
+        }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada dokumen dengan tenggat waktu.</td></tr>';
+
+        var logHtml = (d.recentLogs || []).slice(0, 5).map(function (l) {
+          return '<tr><td style="font-weight:600;color:var(--primary)">' + esc(l.new_value || l.id) + '</td><td>' + esc(l.sheet_affected) + '</td><td style="color:var(--text-muted)">' + esc(String(l.timestamp || '').slice(0, 10)) + '</td><td>' + esc(l.user_email) + '</td><td><span class="badge badge-ok">' + esc(l.action) + '</span></td></tr>';
+        }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada aktivitas terbaru.</td></tr>';
 
         ctx.el.innerHTML =
-          '<div class="kpi-grid">' +
-          '  <div class="glass-card"><div class="kpi-lbl">Surat Masuk</div><div class="kpi-val" style="color:var(--accent)">' + (k.suratMasuk || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">Total diagendakan</div></div>' +
-          '  <div class="glass-card"><div class="kpi-lbl">Surat Keluar</div><div class="kpi-val" style="color:#a78bfa">' + (k.suratKeluar || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">Nomor atomik & QR</div></div>' +
-          '  <div class="glass-card"><div class="kpi-lbl">Surat Jalan Batch</div><div class="kpi-val" style="color:var(--success)">' + (k.suratJalan || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">Pengiriman logistik</div></div>' +
-          '  <div class="glass-card"><div class="kpi-lbl">Radar Tenggat Merah</div><div class="kpi-val" style="color:var(--error)">' + (k.expiredCount || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">' + (k.warningCount || 0) + ' mendekati tenggat</div></div>' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px">' +
+          '  <div><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.02em;line-height:40px">Dashboard</h1><p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Real-time overview of correspondence, QR verifications, and operational metrics.</p></div>' +
+          '  <div class="glass-card" style="padding:8px 14px;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted)"><span>Tahun Buku 2026</span></div>' +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px">' +
-          '  <div class="glass-card">' +
-          '    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">' +
-          '      <h2 style="margin:0;font-size:1rem">Radar Tenggat (Top 10 Prioritas)</h2>' +
-          '      <a href="#/radar-tenggat" class="btn btn-ghost btn-sm">Lihat Semua</a>' +
+          '<section class="kpi-grid">' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Terbit Surat Keluar</div><div class="kpi-val">' + (k.suratKeluar || 0) + '</div></div><div class="kpi-ico">' + window.svgIcon('send') + '</div></div><div class="kpi-foot"><span>Siap diterbitkan</span><a href="#/surat-keluar" class="pill-link">Terbitkan &rarr;</a></div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Surat Jalan Batch</div><div class="kpi-val">' + (k.suratJalan || 0) + '</div></div><div class="kpi-ico">' + window.svgIcon('truck') + '</div></div><div class="kpi-foot"><span>Kontrak: <strong>' + (k.kontrakAktif || 0) + '</strong></span><a href="#/surat-jalan" class="pill-link">Buat Batch &rarr;</a></div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Total Surat Masuk</div><div class="kpi-val">' + (k.suratMasuk || 0) + '</div></div><div class="kpi-ico">' + window.svgIcon('inbox') + '</div></div><div class="kpi-foot"><span style="color:var(--accent-dim);font-weight:600">E-Faktur: ' + (k.eFaktur || 0) + '</span><a href="#/surat-masuk" class="pill-link">Catat &rarr;</a></div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Radar Tenggat</div><div class="kpi-val">' + (d.radarTop10 ? d.radarTop10.length : 0) + '</div></div><div class="kpi-ico warn">' + window.svgIcon('radar') + '</div></div><div class="kpi-foot"><span><strong style="color:var(--error-strong)">' + (k.expiredCount || 0) + ' Expired</strong>, <strong style="color:var(--tertiary)">' + (k.warningCount || 0) + ' Segera</strong></span></div></div>' +
+          '</section>' +
+          '<section class="dash-charts-grid">' +
+          '  <div class="glass-card" style="display:flex;flex-direction:column;justify-content:space-between">' +
+          '    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">' +
+          '      <div><h3 style="margin:0;font-size:18px;font-weight:600">Monthly Document Trend</h3><p style="margin:2px 0 0;font-size:13px;color:var(--text-muted)">Last 12 months (Jan – Dec)</p></div>' +
+          '      <span class="badge badge-ok">2026</span>' +
           '    </div>' +
-          '    <div class="tbl-wrap"><table><thead><tr><th>Nomor</th><th>Perihal</th><th>Tenggat</th><th>Status</th></tr></thead><tbody>' + radHtml + '</tbody></table></div>' +
+          '    <div style="width:100%;height:210px">' +
+          '      <svg style="width:100%;height:100%;overflow:visible" preserveAspectRatio="none" viewBox="0 0 600 200">' +
+          '        <defs><linearGradient id="cyanAreaGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#00d4ff" stop-opacity="0.32"></stop><stop offset="100%" stop-color="#00d4ff" stop-opacity="0"></stop></linearGradient></defs>' +
+          '        <line stroke="#3c494e" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="600" y1="20" y2="20"></line>' +
+          '        <line stroke="#3c494e" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="600" y1="65" y2="65"></line>' +
+          '        <line stroke="#3c494e" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="600" y1="110" y2="110"></line>' +
+          '        <line stroke="#3c494e" stroke-dasharray="4 4" stroke-opacity="0.35" x1="0" x2="600" y1="155" y2="155"></line>' +
+          '        <line stroke="#3c494e" stroke-opacity="0.5" x1="0" x2="600" y1="185" y2="185"></line>' +
+          '        <path d="M 20,150 L 72,135 L 124,142 L 176,110 L 228,118 L 280,85 L 332,92 L 384,60 L 436,72 L 488,45 L 540,52 L 585,28 L 585,185 L 20,185 Z" fill="url(#cyanAreaGrad)"></path>' +
+          '        <path d="M 20,150 L 72,135 L 124,142 L 176,110 L 228,118 L 280,85 L 332,92 L 384,60 L 436,72 L 488,45 L 540,52 L 585,28" fill="none" stroke="#00d4ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>' +
+          '        <circle cx="585" cy="28" fill="#00d4ff" r="4.5" stroke="#a8e8ff" stroke-width="2"></circle>' +
+          '      </svg>' +
+          '    </div>' +
+          '    <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:600;color:var(--text-muted);margin-top:8px"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>' +
           '  </div>' +
-          '  <div class="glass-card">' +
-          '    <h2 style="margin:0 0 14px;font-size:1rem">Aksi Cepat & Aktivitas Terbaru</h2>' +
-          '    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">' +
-          '      <a href="#/surat-keluar" class="btn btn-primary btn-sm">+ Buat Surat Keluar</a>' +
-          '      <a href="#/surat-jalan" class="btn btn-secondary btn-sm">+ Batch Surat Jalan</a>' +
-          '      <a href="#/surat-masuk" class="btn btn-ghost btn-sm">+ Catat Surat Masuk</a>' +
-          '      <a href="#/verifikasi-qr" class="btn btn-ghost btn-sm">Scan Verifikasi QR</a>' +
+          '  <div class="glass-card" style="display:flex;flex-direction:column;justify-content:space-between">' +
+          '    <div><h3 style="margin:0;font-size:18px;font-weight:600">Document Status Distribution</h3><p style="margin:2px 0 0;font-size:13px;color:var(--text-muted)">Current repository breakdown</p></div>' +
+          '    <div style="display:flex;align-items:center;justify-content:center;position:relative;margin:16px 0">' +
+          '      <svg style="width:168px;height:168px;transform:rotate(-90deg)" viewBox="0 0 160 160">' +
+          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#00d4ff" stroke-dasharray="239.2 351.86" stroke-dashoffset="0" stroke-width="22"></circle>' +
+          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#d0bcff" stroke-dasharray="77.4 351.86" stroke-dashoffset="-239.2" stroke-width="22"></circle>' +
+          '        <circle cx="80" cy="80" fill="transparent" r="56" stroke="#ffb4ab" stroke-dasharray="35.2 351.86" stroke-dashoffset="-316.6" stroke-width="22"></circle>' +
+          '      </svg>' +
+          '      <div style="position:absolute;text-align:center"><div style="font-size:24px;font-weight:700">' + totalDocs + '</div><div style="font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase">Total</div></div>' +
           '    </div>' +
-          '    <div style="display:flex;flex-direction:column;gap:8px">' +
-          (d.recentLogs || []).map(function (l) {
-            return '<div style="padding:10px;border-radius:10px;background:var(--surface-low);border:1px solid var(--border);font-size:12.5px"><strong>' + esc(l.action) + '</strong> · ' + esc(l.sheet_affected) + ' <span style="color:var(--text-muted)">(' + esc(l.new_value || l.field_changed) + ')</span></div>';
-          }).join('') +
+          '    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:12px;border-top:1px solid var(--border)">' +
+          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--accent)">Aktif</div><div style="font-size:12px;color:var(--text-muted)">68%</div></div>' +
+          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--secondary)">Draf</div><div style="font-size:12px;color:var(--text-muted)">22%</div></div>' +
+          '      <div style="text-align:center;padding:8px;border-radius:8px;background:var(--surface-low)"><div style="font-size:11px;font-weight:600;color:var(--error-strong)">Expired</div><div style="font-size:12px;color:var(--text-muted)">10%</div></div>' +
           '    </div>' +
           '  </div>' +
-          '</div>';
+          '</section>' +
+          '<section class="dash-tables-grid">' +
+          '  <div class="glass-card" style="padding:0;overflow:hidden">' +
+          '    <div style="padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">' +
+          '      <div><h3 style="margin:0;font-size:16px;font-weight:600">Recent Activity</h3><p style="margin:2px 0 0;font-size:12px;color:var(--text-muted)">Latest correspondence and verification logs</p></div>' +
+          '      <span style="font-size:11px;color:var(--text-muted);font-weight:600">5 latest entries</span>' +
+          '    </div>' +
+          '    <div style="overflow-x:auto"><table><thead><tr><th>Nomor</th><th>Tabel</th><th>Tanggal</th><th>User</th><th>Aksi</th></tr></thead><tbody>' + logHtml + '</tbody></table></div>' +
+          '  </div>' +
+          '  <div class="glass-card" style="padding:0;overflow:hidden">' +
+          '    <div style="padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">' +
+          '      <div><h3 style="margin:0;font-size:16px;font-weight:600">Radar Tenggat</h3><p style="margin:2px 0 0;font-size:12px;color:var(--text-muted)">Expiring and expired document deadlines</p></div>' +
+          '      <a href="#/radar-tenggat" style="font-size:11px;color:var(--accent);font-weight:600">Lihat Semua &rarr;</a>' +
+          '    </div>' +
+          '    <div style="overflow-x:auto"><table><thead><tr><th>Perihal</th><th>Expired Date</th><th>Hari Sisa</th><th>Status</th><th>View</th></tr></thead><tbody>' + radHtml + '</tbody></table></div>' +
+          '  </div>' +
+          '</section>';
       });
     }
   });
