@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esurat-bni-v3.5.1';
+const CACHE_NAME = 'esurat-bni-v3.5.2';
 const ASSETS = [
   '/',
   '/index.html',
@@ -34,16 +34,14 @@ self.addEventListener('fetch', (e) => {
   // API GAS dan CDN eksternal TIDAK pernah di-cache Service Worker
   if (url.includes('script.google.com') || e.request.method !== 'GET') return;
 
+  // Network-first agar pembaruan UI langsung tampil tanpa terjebak cache lama
   e.respondWith(
-    caches.match(e.request).then((cached) => {
-      const fetchPromise = fetch(e.request).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(e.request).then((res) => {
+      if (res && res.status === 200 && res.type === 'basic') {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+      }
+      return res;
+    }).catch(() => caches.match(e.request))
   );
 });
