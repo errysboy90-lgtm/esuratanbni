@@ -137,60 +137,140 @@
     }
   });
 
-  // 11. LAPORAN BULANAN (SVG CHART + EXCEL XLSX + PDF KOP SURAT)
+  // 11. LAPORAN & EKSPOR DATA (1:1 Referensi + Surat Jalan Batch)
   R.daftar('laporan-bulanan', {
-    judul: 'Laporan Bulanan & Export',
-    muat: function () { return [['laporan.bulanan', {}]]; },
+    judul: 'Laporan & Ekspor',
+    muat: function () { return [['suratKeluar.list', {}]]; },
     render: function (ctx) {
-      return window.Q('laporan.bulanan', {}).then(function (d) {
+      var KATEGORI = [
+        { id: 'sm', label: 'Surat Masuk', act: 'suratMasuk.list' },
+        { id: 'sk', label: 'Surat Keluar', act: 'suratKeluar.list' },
+        { id: 'kk', label: 'Kontrak Keluar', act: 'kontrakKeluar.list' },
+        { id: 'km', label: 'Kontrak Masuk', act: 'kontrakMasuk.list' },
+        { id: 'ef', label: 'E-Faktur', act: 'efaktur.list' },
+        { id: 'ba', label: 'Berita Acara', act: 'suratKeluar.list' },
+        { id: 'ap', label: 'Arsip Penting', act: 'arsipPenting.list' },
+        { id: 'sj', label: 'Surat Jalan Batch', act: 'suratJalan.list' }
+      ];
+      var katId = ctx.state.kat || 'ef';
+      var kat = KATEGORI.find(function (k) { return k.id === katId; }) || KATEGORI[4];
+
+      return window.Q(kat.act, {}).then(function (rawRows) {
         if (ctx.basi()) return;
-        var rg = d.ringkasan || {};
-        var maxV = Math.max(1, rg.suratMasuk || 0, rg.suratKeluar || 0, rg.suratJalan || 0, rg.eFaktur || 0);
-        var bars = [
-          { lbl: 'Surat Masuk', val: rg.suratMasuk || 0, col: '#00d4ff' },
-          { lbl: 'Surat Keluar', val: rg.suratKeluar || 0, col: '#8B5CF6' },
-          { lbl: 'Surat Jalan', val: rg.suratJalan || 0, col: '#10b981' },
-          { lbl: 'E-Faktur', val: rg.eFaktur || 0, col: '#EAB354' }
-        ];
+        var normRows = (rawRows || []).map(function (r) {
+          if (kat.id === 'ba') {
+            var kd = String(r.kode_jenis || '').toUpperCase();
+            if (['BA', 'BAP', 'BAST', 'MNT'].indexOf(kd) === -1) return null;
+          }
+          var no = r.nomor || r.nomor_faktur || r.nomor_eksternal || r.nomor_sj || r.nomor_agenda || r.kode_arsip || r.id || '-';
+          var tgl = r.tanggal || r.tanggal_terbit || r.tanggal_faktur || r.tanggal_mulai || r.tanggal_dokumen || '';
+          var perihal = r.perihal || r.judul || r.catatan || (r.penerima ? 'Pengiriman ke ' + r.penerima : '-');
+          var pihak = r.vendor || r.pengirim || r.penerima || r.tujuan || r.lokasi_fisik || '-';
+          var st = r.status || r.status_coretax || 'Aktif';
+          var nilai = Number(r.nilai || r.jumlah || 0);
+          return { no: no, tgl: String(tgl).slice(0, 10), perihal: perihal, pihak: pihak, status: st, nilai: nilai };
+        }).filter(Boolean);
 
         ctx.el.innerHTML =
-          '<div class="glass-card">' +
-          '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px">' +
-          '    <div><h2 style="margin:0;font-size:1.05rem">Ringkasan Periode ' + esc(d.bulan) + '</h2></div>' +
-          '    <div style="display:flex;gap:8px">' +
-          '      <button class="btn btn-primary btn-sm" id="exp-xlsx">' + window.svgIcon('download') + ' Export Excel (.xlsx)</button>' +
-          '      <button class="btn btn-secondary btn-sm" id="exp-pdf">' + window.svgIcon('print') + ' Export PDF Kop Surat</button>' +
-          '    </div>' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:20px">' +
+          '  <div>' +
+          '    <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--accent);text-transform:uppercase;margin-bottom:4px">' + window.svgIcon('chart') + '<span>PUSAT PELAPORAN &amp; AUDIT</span></div>' +
+          '    <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em">Laporan &amp; Ekspor Data</h1>' +
+          '    <p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Ekspor laporan operasional &amp; arsip digital ke format Excel (.xlsx/.csv) dan PDF resmi</p>' +
           '  </div>' +
-          '  <div style="display:grid;gap:12px;margin-bottom:20px">' +
-          bars.map(function (b) {
-            var pct = Math.round((b.val / maxV) * 100);
-            return '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>' + b.lbl + '</span><strong>' + b.val + ' dokumen</strong></div>' +
-              '<div style="height:12px;background:var(--surface-low);border-radius:999px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + b.col + '"></div></div></div>';
+          '  <span class="badge badge-ok" style="padding:6px 12px;border-radius:9999px">Sinkronisasi Real-time Aktif</span>' +
+          '</div>' +
+          '<div class="glass-card" style="margin-bottom:18px">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
+          '    <div style="display:flex;align-items:center;gap:10px"><div class="kpi-ico" style="width:32px;height:32px">' + window.svgIcon('chart') + '</div><strong style="font-size:15px">Filter &amp; Konfigurasi Laporan</strong></div>' +
+          '    <span style="font-size:12px;color:var(--text-muted)">Pilih jenis laporan &amp; periode</span>' +
+          '  </div>' +
+          '  <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Jenis Laporan (8 Kategori)</div>' +
+          '  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">' +
+          KATEGORI.map(function (k) {
+            var on = k.id === kat.id;
+            return '<button class="btn btn-sm ' + (on ? 'btn-primary' : 'btn-ghost') + '" style="border-radius:9999px;padding:6px 14px" data-lap-kat="' + k.id + '">' + k.label + '</button>';
           }).join('') +
           '  </div>' +
+          '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end">' +
+          '    <div class="field"><label>Rentang Tanggal (Dari)</label><input id="lap-dari" type="date" class="input" value="' + esc(ctx.state.dari || '') + '"></div>' +
+          '    <div class="field"><label>Rentang Tanggal (Sampai)</label><input id="lap-sampai" type="date" class="input" value="' + esc(ctx.state.sampai || '') + '"></div>' +
+          '    <div class="field"><label>Filter Status</label><select id="lap-st" class="input"><option value="">Semua Status</option><option>Aktif</option><option>Normal</option><option>Draf</option><option>Pengganti</option><option>Dikirim</option><option>Siap Kirim</option><option>Dibatalkan</option></select></div>' +
+          '    <div style="display:flex;gap:10px">' +
+          '      <button class="btn btn-primary" id="exp-xlsx" style="flex:1">' + window.svgIcon('download') + ' Excel</button>' +
+          '      <button class="btn btn-ghost" id="exp-pdf" style="flex:1">PDF Kop</button>' +
+          '    </div>' +
+          '  </div>' +
+          '</div>' +
+          '<div class="glass-card" style="padding:0;overflow:hidden">' +
+          '  <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">' +
+          '    <div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600">' + window.svgIcon('eye') + '<span>Pratinjau Tabel Laporan: <span style="color:var(--accent)">' + esc(kat.label) + '</span></span></div>' +
+          '    <span id="lap-cnt" class="badge badge-info">Menampilkan 0 baris data</span>' +
+          '  </div>' +
+          '  <div style="overflow-x:auto"><table><thead><tr><th>NO. DOKUMEN</th><th>TANGGAL</th><th>PERIHAL / DESKRIPSI</th><th>PIHAK TERKAIT</th><th>STATUS</th><th style="text-align:right">NILAI TRANSAKSI (RP)</th></tr></thead><tbody id="lap-tb"></tbody><tfoot><tr style="background:rgba(0,212,255,0.06)"><td colspan="5" style="text-align:right;font-weight:700">Auto-Sum Total Nilai</td><td id="lap-sum" style="text-align:right;font-weight:700;color:var(--accent)">Rp 0</td></tr></tfoot></table></div>' +
           '</div>';
 
+        var stEl = ctx.el.querySelector('#lap-st');
+        if (ctx.state.st) stEl.value = ctx.state.st;
+
+        function getFiltered() {
+          var dari = ctx.el.querySelector('#lap-dari').value;
+          var sampai = ctx.el.querySelector('#lap-sampai').value;
+          var st = (stEl.value || '').toLowerCase();
+          return normRows.filter(function (r) {
+            if (dari && r.tgl && r.tgl < dari) return false;
+            if (sampai && r.tgl && r.tgl > sampai) return false;
+            if (st && String(r.status).toLowerCase() !== st) return false;
+            return true;
+          });
+        }
+
+        function drawLap() {
+          var list = getFiltered();
+          var total = list.reduce(function (s, r) { return s + (r.nilai || 0); }, 0);
+          ctx.el.querySelector('#lap-cnt').textContent = 'Menampilkan ' + list.length + ' baris data';
+          ctx.el.querySelector('#lap-sum').textContent = rp(total);
+          ctx.el.querySelector('#lap-tb').innerHTML = list.map(function (r) {
+            return '<tr><td style="font-family:monospace;font-weight:600;color:var(--accent)">' + esc(r.no) + '</td><td style="color:var(--text-muted)">' + esc(r.tgl || '-') + '</td><td>' + esc(r.perihal) + '</td><td><strong>' + esc(r.pihak) + '</strong></td><td><span class="badge badge-ok">' + esc(r.status) + '</span></td><td style="text-align:right;font-weight:600">' + (r.nilai ? rp(r.nilai) : '-') + '</td></tr>';
+          }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Tidak ada data pada filter ini.</td></tr>';
+        }
+        drawLap();
+
+        ctx.on('click', '[data-lap-kat]', function (e, el) {
+          ctx.state.kat = el.getAttribute('data-lap-kat');
+          R.tampilkan(true);
+        });
+        ctx.on('change', '#lap-dari, #lap-sampai, #lap-st', function () {
+          ctx.state.dari = ctx.el.querySelector('#lap-dari').value;
+          ctx.state.sampai = ctx.el.querySelector('#lap-sampai').value;
+          ctx.state.st = stEl.value;
+          drawLap();
+        });
         ctx.on('click', '#exp-xlsx', function () {
           if (!window.XLSX) return window.toast('Library SheetJS sedang dimuat...', 'err');
+          var list = getFiltered();
           var wb = window.XLSX.utils.book_new();
-          var ws = window.XLSX.utils.json_to_sheet(bars.map(function (b) { return { Modul: b.lbl, Jumlah: b.val, Periode: d.bulan }; }));
-          window.XLSX.utils.book_append_sheet(wb, ws, 'Ringkasan');
-          window.XLSX.writeFile(wb, 'Laporan_eSURAT_' + d.bulan + '.xlsx');
+          var ws = window.XLSX.utils.json_to_sheet(list.map(function (r) {
+            return { No_Dokumen: r.no, Tanggal: r.tgl, Perihal: r.perihal, Pihak_Terkait: r.pihak, Status: r.status, Nilai_Rp: r.nilai };
+          }));
+          window.XLSX.utils.book_append_sheet(wb, ws, kat.label.slice(0, 30));
+          window.XLSX.writeFile(wb, 'Laporan_' + kat.label.replace(/\s+/g, '_') + '.xlsx');
           window.toast('File Excel berhasil diunduh!', 'ok');
         });
-
         ctx.on('click', '#exp-pdf', function () {
           if (!window.jspdf) return window.toast('Library jsPDF sedang dimuat...', 'err');
+          var list = getFiltered();
+          var total = list.reduce(function (s, r) { return s + (r.nilai || 0); }, 0);
           var doc = new window.jspdf.jsPDF();
-          doc.setFontSize(14); doc.text('PT UMKM BNI SEJAHTERA — LAPORAN BULANAN', 14, 18);
-          doc.setFontSize(10); doc.text('Periode: ' + d.bulan + ' | Dicetak oleh Sistem e-SURAT UMKM v3.5.1', 14, 25);
+          doc.setFontSize(14); doc.text('PT UMKM BNI SEJAHTERA — LAPORAN ' + kat.label.toUpperCase(), 14, 18);
+          doc.setFontSize(10); doc.text('Dicetak oleh Sistem e-SURAT UMKM v3.5.1 | Total: ' + list.length + ' baris | Auto-Sum: ' + rp(total), 14, 25);
           doc.line(14, 28, 196, 28);
-          var y = 38;
-          bars.forEach(function (b) {
-            doc.text(b.lbl + ': ' + b.val + ' dokumen', 14, y); y += 8;
+          var y = 36;
+          list.slice(0, 28).forEach(function (r, idx) {
+            doc.text((idx + 1) + '. ' + r.no + ' | ' + r.tgl + ' | ' + String(r.perihal).slice(0, 32) + ' | ' + r.status, 14, y);
+            y += 7;
           });
-          doc.save('Laporan_eSURAT_' + d.bulan + '.pdf');
+          doc.save('Laporan_' + kat.label.replace(/\s+/g, '_') + '.pdf');
           window.toast('PDF Kop Surat berhasil diunduh!', 'ok');
         });
       });

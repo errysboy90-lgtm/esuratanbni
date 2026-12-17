@@ -28,7 +28,7 @@
     { id: 'tagihan', label: 'Tagihan & Pembayaran', icon: 'wallet', roles: ['Super Admin', 'Admin', 'Staf Administrasi'], badgeKey: 'pendingPayment' },
     { id: 'crm-notif', label: 'CRM & Notifikasi WA', icon: 'chat', roles: ['Super Admin', 'Admin', 'Staf Administrasi'] },
     { group: 'Laporan & Sistem' },
-    { id: 'laporan-bulanan', label: 'Laporan Bulanan', icon: 'chart', roles: ['Super Admin', 'Admin'] },
+    { id: 'laporan-bulanan', label: 'Laporan & Ekspor', icon: 'chart', roles: ['Super Admin', 'Admin'] },
     { id: 'history-log', label: 'History Log', icon: 'history', roles: ['Super Admin', 'Admin'] },
     { id: 'user-management', label: 'User Management', icon: 'users', roles: ['Super Admin'] },
     { id: 'settings', label: 'Settings & Migrasi', icon: 'settings', roles: ['Super Admin'] }
