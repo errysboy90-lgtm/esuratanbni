@@ -71,16 +71,21 @@
           return '<circle cx="' + p.x + '" cy="' + p.y + '" fill="#0d1321" r="3.5" stroke="#00d4ff" stroke-width="2"><title>' + p.v + ' dokumen</title></circle>';
         }).join('');
 
-        var sd = d.statusDist || { aktif: 0, draf: 0, expired: 0 };
-        var totDist = Math.max(1, sd.aktif + sd.draf + sd.expired);
-        var pctA = Math.round((sd.aktif / totDist) * 100);
-        var pctD = Math.round((sd.draf / totDist) * 100);
-        var pctE = Math.max(0, 100 - pctA - pctD);
+        var totalDocs = (k.suratMasuk || 0) + (k.suratKeluar || 0) + (k.suratJalan || 0);
+        var sd = d.statusDist || {
+          aktif: Math.max(0, totalDocs + (k.kontrakAktif || 0) - (k.expiredCount || 0)),
+          draf: 0,
+          expired: k.expiredCount || 0
+        };
+        var realTot = sd.aktif + sd.draf + sd.expired;
+        var totDist = Math.max(1, realTot);
+        var pctA = realTot ? Math.round((sd.aktif / totDist) * 100) : 0;
+        var pctD = realTot ? Math.round((sd.draf / totDist) * 100) : 0;
+        var pctE = realTot ? Math.max(0, 100 - pctA - pctD) : 0;
         var C = 351.86;
         var lenA = (sd.aktif / totDist) * C;
         var lenD = (sd.draf / totDist) * C;
         var lenE = (sd.expired / totDist) * C;
-        var totalDocs = (k.suratMasuk || 0) + (k.suratKeluar || 0) + (k.suratJalan || 0);
         var radHtml = (d.radarTop10 || []).slice(0, 5).map(function (r) {
           var cls = r.status_warna === 'MERAH' ? 'badge-err' : r.status_warna === 'KUNING' ? 'badge-warn' : 'badge-ok';
           var txt = r.hari_sisa < 0 ? r.hari_sisa + ' Hari' : r.hari_sisa + ' Hari';

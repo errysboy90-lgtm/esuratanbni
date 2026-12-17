@@ -154,11 +154,20 @@
     if (a === 'dash.summary') {
       var rad2 = calcRadar(db);
       var mt = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-      function cm(arr, f) { (arr || []).forEach(function (r) { var m = parseInt(String(r[f] || '').slice(5, 7), 10); if (m >= 1 && m <= 12) mt[m - 1]++; }); }
-      cm(db.SuratMasuk, 'tanggal'); cm(db.SuratKeluar, 'tanggal_terbit'); cm(db.SuratJalan, 'tanggal');
+      function cm(arr, f) {
+        (arr || []).forEach(function (r) {
+          var dt = String(r[f] || '').trim(); if (!dt) return;
+          var iso = dt.match(/^\d{4}-(\d{1,2})/);
+          var m = iso ? parseInt(iso[1], 10) : (isNaN(new Date(dt).getTime()) ? 0 : new Date(dt).getMonth() + 1);
+          if (m >= 1 && m <= 12) mt[m - 1]++;
+        });
+      }
+      cm(db.SuratMasuk, 'tanggal'); cm(db.SuratKeluar, 'tanggal_terbit'); cm(db.SuratJalan, 'tanggal'); cm(db.EFaktur, 'tanggal_faktur');
       var expC = rad2.filter(function (x) { return x.hari_sisa < 0; }).length;
-      var drfC = db.SuratKeluar.filter(function (x) { return String(x.status).toLowerCase() === 'draf'; }).length;
-      var aktC = Math.max(0, db.SuratKeluar.length + db.KontrakKeluar.length + db.KontrakMasuk.length - drfC - expC);
+      var drfC = db.SuratKeluar.filter(function (x) { return String(x.status).toLowerCase() === 'draf'; }).length +
+                 db.SuratJalan.filter(function (x) { return String(x.status).toLowerCase() === 'siap kirim'; }).length;
+      var totAll = db.SuratMasuk.length + db.SuratKeluar.length + db.SuratJalan.length + db.KontrakKeluar.length + db.KontrakMasuk.length;
+      var aktC = Math.max(0, totAll - drfC - expC);
       return {
         ok: true,
         data: {
