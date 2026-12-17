@@ -44,7 +44,7 @@
         { id: 'KM-001', nomor_eksternal: 'BNI/PKS/2026/889', vendor: 'Bank BNI Pusat', perihal: 'Kontrak Payung Pengadaan ATK UMKM', nilai: 350000000, tanggal_mulai: '2026-02-01', tanggal_akhir: '2027-02-01', status: 'Aktif', file_path: '' }
       ],
       EFaktur: [
-        { id: 'EFK-001', nomor_faktur: '010.004-26.88912345', vendor: 'PT Mitra Teknologi', npwp: '01.234.567.8-091.000', jumlah: 50000000, ppn: 5500000, tanggal_faktur: '2026-12-10', status_coretax: 'Normal', catatan: 'Coretax Validated' }
+        { id: 'EFK-001', nomor_faktur: '010.004-26.88912345', vendor: 'PT Mitra Teknologi', npwp: '01.234.567.8-091.000', jumlah: 50000000, dpp: 50000000, dpp_lainnya: 45833333, ppn: 5500000, tanggal_faktur: '2026-12-10', status_coretax: 'Normal', catatan: 'Coretax Validated' }
       ],
       ArsipPenting: [
         { id: 'ARS-001', kode_arsip: 'ARS-001', judul: 'Akta Pendirian & NIB Perusahaan', kategori: 'Legal', lokasi_fisik: 'Brankas Utama Laci 1', tanggal_dokumen: '2024-05-10', expired_date: '2029-05-10', status: 'Aktif' }
@@ -276,11 +276,15 @@
     }
     if (a === 'efaktur.list') return { ok: true, data: db.EFaktur.slice().reverse() };
     if (a === 'efaktur.save') {
-      p.ppn = p.ppn || Math.round(Number(p.jumlah || 0) * 0.11);
+      var dpp = p.dpp !== undefined && p.dpp !== '' ? Number(p.dpp) : Number(p.jumlah || 0);
+      var dppL = p.dpp_lainnya !== undefined && p.dpp_lainnya !== '' ? Number(p.dpp_lainnya) : Math.round(dpp * 11 / 12);
+      p.dpp = dpp; p.dpp_lainnya = dppL;
+      p.ppn = p.ppn !== undefined && p.ppn !== '' ? Number(p.ppn) : Math.round(dppL * 0.12);
       if (p.id) { var ef = db.EFaktur.find(function (x) { return x.id === p.id; }); if (ef) Object.assign(ef, p); }
       else db.EFaktur.push(Object.assign({ id: uid('EFK'), status_coretax: 'Normal' }, p));
       save(db); return { ok: true, data: p };
     }
+    if (a === 'efaktur.delete') { db.EFaktur = db.EFaktur.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
     if (a === 'arsipPenting.list') return { ok: true, data: db.ArsipPenting.slice().reverse() };
     if (a === 'arsipPenting.save') {
       if (p.id) { var ar = db.ArsipPenting.find(function (x) { return x.id === p.id; }); if (ar) Object.assign(ar, p); }
