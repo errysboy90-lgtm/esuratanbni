@@ -8,24 +8,97 @@
   var esc = window.esc;
   var rp = window.rp;
 
-  // 9. RADAR TENGGAT
+  // 9. RADAR TENGGAT (1:1 Referensi Stitch)
   R.daftar('radar-tenggat', {
-    judul: 'Radar Tenggat Dokumen',
+    judul: 'Radar Tenggat',
     muat: function () { return [['radar.list', {}]]; },
     render: function (ctx) {
       return window.Q('radar.list', {}).then(function (rows) {
         if (ctx.basi()) return;
+        var expCount = rows.filter(function (r) { return r.hari_sisa < 0; }).length;
+        var warnCount = rows.filter(function (r) { return r.hari_sisa >= 0 && r.hari_sisa < 30; }).length;
+        var filterMode = ctx.state.filter || 'semua';
+
         ctx.el.innerHTML =
-          '<div class="glass-card">' +
-          '  <p style="margin:0 0 14px;color:var(--text-muted)">Menampilkan daftar prioritas masa berlaku dokumen & kontrak. Indikator <span class="badge badge-err">MERAH</span> menandakan dokumen kedaluwarsa.</p>' +
-          '  <div class="tbl-wrap"><table><thead><tr><th>Nomor</th><th>Jenis</th><th>Perihal</th><th>Tanggal Berakhir</th><th>Sisa Hari</th></tr></thead><tbody>' +
-          (rows.map(function (r) {
-            var cls = r.status_warna === 'MERAH' ? 'badge-err' : r.status_warna === 'KUNING' ? 'badge-warn' : 'badge-ok';
-            var txt = r.hari_sisa < 0 ? 'Expired ' + Math.abs(r.hari_sisa) + ' hari' : r.hari_sisa + ' hari';
-            return '<tr><td><strong>' + esc(r.nomor) + '</strong></td><td>' + esc(r.jenis_dokumen) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.expired_date) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td></tr>';
-          }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Tidak ada dokumen bertenggat.</td></tr>') +
-          '  </tbody></table></div>' +
+          '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">' +
+          '  <div><h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.02em">Radar Tenggat</h1><p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Pemantauan 10 daftar prioritas masa berlaku dokumen berbasis Perihal Dokumen</p></div>' +
+          '  <button class="btn btn-primary" id="rad-export">' + window.svgIcon('download') + ' Export Excel/PDF</button>' +
+          '</div>' +
+          '<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:18px">' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Total Dokumen Dipantau</div><div class="kpi-val">' + rows.length + '</div></div><div class="kpi-ico">' + window.svgIcon('contract') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Dokumen aktif &amp; kontrak</div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Sudah Kedaluwarsa (Expired)</div><div class="kpi-val" style="color:var(--error-strong)">' + expCount + '</div></div><div class="kpi-ico" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.35);color:var(--error-strong)">' + window.svgIcon('alert') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Memerlukan perpanjangan segera</div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Mendekati Tenggat (&lt; 30 Hari)</div><div class="kpi-val" style="color:var(--tertiary)">' + warnCount + '</div></div><div class="kpi-ico warn">' + window.svgIcon('history') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Prioritas tindak lanjut</div></div>' +
+          '</section>' +
+          '<div class="glass-card" style="padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
+          '  <div style="position:relative;flex:1;min-width:220px;max-width:420px">' +
+          '    <span style="position:absolute;left:11px;top:11px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
+          '    <input id="rad-q" class="input" placeholder="Cari perihal atau nomor dokumen..." style="padding-left:36px">' +
+          '  </div>' +
+          '  <div style="display:flex;flex-wrap:wrap;gap:8px">' +
+          '    <button class="btn btn-sm ' + (filterMode === 'semua' ? 'btn-primary' : 'btn-ghost') + '" data-rf="semua">Semua</button>' +
+          '    <button class="btn btn-sm ' + (filterMode === 'expired' ? 'btn-primary' : 'btn-ghost') + '" data-rf="expired">Expired</button>' +
+          '    <button class="btn btn-sm ' + (filterMode === 'kritis' ? 'btn-primary' : 'btn-ghost') + '" data-rf="kritis">Kritis (&lt; 7 Hari)</button>' +
+          '    <button class="btn btn-sm ' + (filterMode === 'peringatan' ? 'btn-primary' : 'btn-ghost') + '" data-rf="peringatan">Peringatan (&lt; 30 Hari)</button>' +
+          '  </div>' +
+          '</div>' +
+          '<div class="glass-card" style="padding:0;overflow:hidden">' +
+          '  <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">' +
+          '    <h3 style="margin:0;font-size:15px;font-weight:600">10 Daftar Prioritas Radar Tenggat</h3>' +
+          '    <span id="rad-count" style="font-size:12px;color:var(--text-muted)">Menampilkan 0 dokumen</span>' +
+          '  </div>' +
+          '  <div style="overflow-x:auto"><table><thead><tr><th>Perihal Dokumen</th><th>Jenis Dokumen</th><th>Nomor Dokumen</th><th>Expired Date</th><th>Hari Sisa / Status</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="rad-tb"></tbody></table></div>' +
           '</div>';
+
+        function drawRadar() {
+          var q = (ctx.el.querySelector('#rad-q').value || '').toLowerCase();
+          var list = rows.filter(function (r) {
+            if (q && (r.perihal + ' ' + r.nomor + ' ' + r.jenis_dokumen).toLowerCase().indexOf(q) === -1) return false;
+            if (filterMode === 'expired') return r.hari_sisa < 0;
+            if (filterMode === 'kritis') return r.hari_sisa >= 0 && r.hari_sisa < 7;
+            if (filterMode === 'peringatan') return r.hari_sisa >= 0 && r.hari_sisa < 30;
+            return true;
+          }).slice(0, 10);
+
+          ctx.el.querySelector('#rad-count').textContent = 'Menampilkan ' + list.length + ' dokumen';
+          ctx.el.querySelector('#rad-tb').innerHTML = list.map(function (r) {
+            var cls = r.hari_sisa < 0 ? 'badge-err' : r.hari_sisa <= 30 ? 'badge-warn' : 'badge-ok';
+            var txt = r.hari_sisa < 0 ? 'Expired (' + r.hari_sisa + ' Hari)' : r.hari_sisa + ' Hari Lagi';
+            return '<tr><td style="font-weight:600">' + esc(r.perihal) + '</td><td style="color:var(--text-muted)">' + esc(r.jenis_dokumen) + '</td><td style="font-family:monospace">' + esc(r.nomor) + '</td><td style="color:var(--text-muted)">' + esc(r.expired_date) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td>' +
+              '<td style="text-align:right"><button class="btn btn-ghost btn-sm" data-view-rad="' + esc(r.id) + '">' + window.svgIcon('eye') + ' View</button></td></tr>';
+          }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Tidak ada dokumen yang sesuai filter.</td></tr>';
+        }
+        drawRadar();
+
+        ctx.on('input', '#rad-q', drawRadar);
+        ctx.on('click', '[data-rf]', function (e, el) {
+          filterMode = el.getAttribute('data-rf');
+          ctx.state.filter = filterMode;
+          ctx.el.querySelectorAll('[data-rf]').forEach(function (b) {
+            var on = b.getAttribute('data-rf') === filterMode;
+            b.classList.toggle('btn-primary', on);
+            b.classList.toggle('btn-ghost', !on);
+          });
+          drawRadar();
+        });
+        ctx.on('click', '[data-view-rad]', function (e, el) {
+          var r = rows.find(function (x) { return x.id === el.getAttribute('data-view-rad'); });
+          if (!r) return;
+          window.showModal('Detail Radar Tenggat: ' + r.nomor,
+            '<div style="display:grid;gap:10px;font-size:13.5px">' +
+            '  <div><span style="color:var(--text-muted)">Perihal:</span><br><strong>' + esc(r.perihal) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Jenis &amp; Nomor:</span><br>' + esc(r.jenis_dokumen) + ' · <strong style="font-family:monospace">' + esc(r.nomor) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Tanggal Berakhir:</span><br><strong>' + esc(r.expired_date) + '</strong> (' + (r.hari_sisa < 0 ? 'Expired ' + Math.abs(r.hari_sisa) + ' hari' : r.hari_sisa + ' hari lagi') + ')</div>' +
+            '</div>'
+          );
+        });
+        ctx.on('click', '#rad-export', function () {
+          if (!window.XLSX) return window.toast('Library SheetJS sedang dimuat...', 'err');
+          var wb = window.XLSX.utils.book_new();
+          var ws = window.XLSX.utils.json_to_sheet(rows.slice(0, 10));
+          window.XLSX.utils.book_append_sheet(wb, ws, 'RadarTenggat');
+          window.XLSX.writeFile(wb, 'Radar_Tenggat_eSURAT.xlsx');
+          window.toast('Radar Tenggat berhasil diexport ke Excel!', 'ok');
+        });
       });
     }
   });

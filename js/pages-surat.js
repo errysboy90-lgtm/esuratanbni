@@ -158,7 +158,7 @@
         function draw(list) {
           ctx.el.querySelector('#sm-tb').innerHTML = list.map(function (r) {
             return '<tr><td><strong>' + esc(r.nomor_agenda) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.pengirim) + '</td><td>' + esc(r.perihal) + '</td><td>' + badgeStatus(r.status) + '</td>' +
-              '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-edit="' + esc(r.id) + '">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-del="' + esc(r.id) + '">' + window.svgIcon('trash') + '</button></div></td></tr>';
+              '<td><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" data-view-sm="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button><button class="btn btn-ghost btn-sm" data-edit="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-del="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button></div></td></tr>';
           }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada surat masuk.</td></tr>';
         }
         draw(rows);
@@ -168,6 +168,20 @@
           draw(rows.filter(function (r) { return (r.pengirim + ' ' + r.perihal + ' ' + r.nomor_agenda).toLowerCase().indexOf(q) > -1; }));
         });
         ctx.on('click', '#sm-add', function () { formSm({}); });
+        ctx.on('click', '[data-view-sm]', function (e, el) {
+          var r = rows.find(function (x) { return x.id === el.getAttribute('data-view-sm'); });
+          if (!r) return;
+          window.showModal('Detail Surat Masuk: ' + r.nomor_agenda,
+            '<div style="display:grid;gap:10px;font-size:13.5px">' +
+            '  <div><span style="color:var(--text-muted)">Nomor Agenda:</span><br><strong>' + esc(r.nomor_agenda) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Tanggal Surat:</span><br><strong>' + esc(r.tanggal) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Pengirim:</span><br><strong>' + esc(r.pengirim) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Perihal:</span><br><strong>' + esc(r.perihal) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Unit / Status:</span><br>' + esc(r.unit || 'Pusat') + ' · ' + badgeStatus(r.status) + '</div>' +
+            (r.file_path ? '  <div><a class="btn btn-primary btn-sm" href="' + esc(r.file_path) + '" target="_blank" rel="noopener">Buka Berkas Scan &rarr;</a></div>' : '') +
+            '</div>'
+          );
+        });
         ctx.on('click', '[data-edit]', function (e, el) {
           var r = rows.find(function (x) { return x.id === el.getAttribute('data-edit'); });
           if (r) formSm(r);
