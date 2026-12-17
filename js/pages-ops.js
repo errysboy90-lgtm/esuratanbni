@@ -494,24 +494,37 @@
   // 18. SETTINGS + SCRIPT PROPERTIES RAHASIA + MIGRASI DATABASE
   R.daftar('settings', {
     judul: 'Settings, Rahasia & Migrasi Database',
-    muat: function () { return [['settings.get', {}], ['rahasia.get', {}]]; },
+    muat: function () { return [['settings.get', {}], ['rahasia.get', {}], ['de.pejabat.list', {}]]; },
     render: function (ctx) {
-      return Promise.all([window.Q('settings.get', {}), window.Q('rahasia.get', {})]).then(function (res) {
+      return Promise.all([window.Q('settings.get', {}), window.Q('rahasia.get', {}), window.Q('de.pejabat.list', {})]).then(function (res) {
         if (ctx.basi()) return;
-        var s = res[0], rah = res[1];
+        var s = res[0], rah = res[1], pejabats = res[2] || [];
         ctx.el.innerHTML =
           '<div style="display:grid;gap:18px">' +
           '  <div class="glass-card">' +
-          '    <h2 style="margin:0 0 14px;font-size:1.05rem">Profil Organisasi & Kop Surat</h2>' +
+          '    <h2 style="margin:0 0 14px;font-size:1.05rem">Profil Organisasi, Email Notifikasi &amp; Penyimpanan Google Drive</h2>' +
           '    <div class="form-grid">' +
           '      <div class="field"><label>Nama Organisasi</label><input id="st-org" class="input" value="' + esc(s.org_name || '') + '"></div>' +
           '      <div class="field"><label>Kode Surat (Contoh: UMKM-BNI)</label><input id="st-kd" class="input" value="' + esc(s.org_code || '') + '"></div>' +
           '      <div class="field form-full"><label>Alamat Lengkap</label><input id="st-alm" class="input" value="' + esc(s.org_address || '') + '"></div>' +
+          '      <div class="field"><label>Email Akun Notifikasi</label><input id="st-notif-email" type="email" class="input" value="' + esc(s.notif_email_account || '') + '" placeholder="notifikasi@umkm-bni.id"></div>' +
+          '      <div class="field"><label>ID / URL Folder Google Drive Penyimpanan</label><input id="st-drive-id" class="input" value="' + esc(s.root_folder_id || '') + '" placeholder="Tempel ID atau URL folder Google Drive"></div>' +
           '    </div>' +
           '    <div style="margin-top:14px;display:flex;gap:8px">' +
           '      <button class="btn btn-primary" id="st-save">Simpan Pengaturan</button>' +
           '      <button class="btn btn-ghost" id="st-clear-cache">Bersihkan Cache Server</button>' +
           '    </div>' +
+          '  </div>' +
+          '  <div class="glass-card">' +
+          '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
+          '      <div><h2 style="margin:0;font-size:1.05rem">Pejabat Penanda Tangan</h2><p style="margin:2px 0 0;font-size:12.5px;color:var(--text-muted)">Daftar pejabat berwenang untuk otorisasi tanda tangan &amp; PIN 6 digit Doc Engine.</p></div>' +
+          '      <button class="btn btn-primary btn-sm" id="pjb-add">' + window.svgIcon('plus') + ' Tambah Pejabat</button>' +
+          '    </div>' +
+          '    <div class="tbl-wrap"><table><thead><tr><th>Nama &amp; Gelar</th><th>NIP</th><th>Jabatan</th><th>Email</th><th>Status</th></tr></thead><tbody>' +
+          (pejabats.map(function (p) {
+            return '<tr><td><strong>' + esc(p.nama) + '</strong> ' + esc(p.gelar || '') + '</td><td style="font-family:monospace">' + esc(p.nip || '-') + '</td><td>' + esc(p.jabatan) + '</td><td>' + esc(p.email) + '</td><td><span class="badge badge-ok">' + esc(p.aktif || 'YA') + '</span></td></tr>';
+          }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada pejabat terdaftar.</td></tr>') +
+          '    </tbody></table></div>' +
           '  </div>' +
           '  <div class="glass-card">' +
           '    <h2 style="margin:0 0 8px;font-size:1.05rem">Rahasia Script Properties (Masking Aman)</h2>' +
@@ -557,8 +570,30 @@
         ctx.on('click', '#st-save', function () {
           window.T('settings.save', {
             org_name: document.getElementById('st-org').value, org_code: document.getElementById('st-kd').value,
-            org_address: document.getElementById('st-alm').value
-          }).then(function () { window.toast('Pengaturan disimpan!', 'ok'); });
+            org_address: document.getElementById('st-alm').value,
+            notif_email_account: document.getElementById('st-notif-email').value,
+            root_folder_id: document.getElementById('st-drive-id').value
+          }).then(function () { window.toast('Pengaturan & folder penyimpanan disimpan!', 'ok'); R.muatUlang(true); });
+        });
+        ctx.on('click', '#pjb-add', function () {
+          window.showModal('Tambah Pejabat Penanda Tangan',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Nama Pejabat</label><input id="pj-nm" class="input" placeholder="Hendra Kusuma"></div>' +
+            '  <div class="field"><label>Gelar</label><input id="pj-gl" class="input" placeholder="S.E., M.M."></div>' +
+            '  <div class="field"><label>NIP / NIK</label><input id="pj-nip" class="input" placeholder="198204152010011001"></div>' +
+            '  <div class="field"><label>Jabatan</label><input id="pj-jb" class="input" placeholder="Direktur Operasional"></div>' +
+            '  <div class="field"><label>Email Google</label><input id="pj-em" type="email" class="input" placeholder="pejabat@umkm-bni.id"></div>' +
+            '  <div class="field"><label>PIN Otorisasi (6 Digit)</label><input id="pj-pin" type="password" maxlength="6" class="input" placeholder="123456"></div>' +
+            '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="pj-save">Simpan Pejabat</button></div>'
+          );
+          document.getElementById('pj-save').onclick = function () {
+            window.T('de.pejabat.save', {
+              nama: document.getElementById('pj-nm').value, gelar: document.getElementById('pj-gl').value,
+              nip: document.getElementById('pj-nip').value, jabatan: document.getElementById('pj-jb').value,
+              email: document.getElementById('pj-em').value, pin: document.getElementById('pj-pin').value
+            }).then(function () { window.closeModal(); window.toast('Pejabat penanda tangan ditambahkan!', 'ok'); R.muatUlang(true); })
+              .catch(function (err) { window.toast(err.message, 'err'); });
+          };
         });
         ctx.on('click', '#st-clear-cache', function () {
           window.T('cache.clear', {}).then(function () { window.toast('Cache server dibersihkan!', 'ok'); });

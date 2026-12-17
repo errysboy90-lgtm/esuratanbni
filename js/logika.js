@@ -309,6 +309,10 @@
     }
 
     if (a === 'de.template.list') return { ok: true, data: db.DE_Template };
+    if (a === 'de.pejabat.save') {
+      var pjb = { id: p.id || uid('PJB'), nama: p.nama, gelar: p.gelar || '', nip: p.nip || '', jabatan: p.jabatan, email: p.email, aktif: 'YA' };
+      db.DE_Pejabat.push(pjb); save(db); return { ok: true, data: pjb };
+    }
     if (a === 'de.template.pindai') {
       var fields = [{ key: 'PERIHAL', label: 'Perihal Dokumen', type: 'text' }, { key: 'TUJUAN', label: 'Tujuan', type: 'text' }, { key: 'ISI', label: 'Isi Surat', type: 'textarea' }];
       if (p.sampleText) {
@@ -383,7 +387,7 @@
       save(db); return { ok: true, data: p };
     }
     if (a === 'users.delete') { db.Users = db.Users.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
-    if (a === 'settings.get') return { ok: true, data: db.Settings[0] };
+    if (a === 'settings.get') return { ok: true, data: Object.assign({ notif_email_account: '', root_folder_id: '' }, db.Settings[0]) };
     if (a === 'settings.save') { Object.assign(db.Settings[0], p); save(db); return { ok: true, data: db.Settings[0] }; }
     if (a === 'rahasia.get') return { ok: true, data: { FONNTE_TOKEN: { ada: false, samar: '' }, GOOGLE_CLIENT_ID: { ada: false, samar: '' } } };
     if (a === 'rahasia.simpan') return { ok: true, data: { kunci: p.kunci, ada: true, samar: 'DEMO••••••XYZ' } };
