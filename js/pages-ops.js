@@ -1,0 +1,478 @@
+/**
+ * pages-ops.js — Radar Tenggat, Archive Search, Laporan Bulanan (Excel/PDF),
+ * Tracking Barang, Verifikasi QR, Tagihan & Pembayaran, CRM & Notif WA,
+ * History Log, User Management, Settings (+ Rahasia + Printer + Migrasi Database).
+ */
+(function () {
+  var R = window.Router;
+  var esc = window.esc;
+  var rp = window.rp;
+
+  // 9. RADAR TENGGAT
+  R.daftar('radar-tenggat', {
+    judul: 'Radar Tenggat Dokumen',
+    muat: function () { return [['radar.list', {}]]; },
+    render: function (ctx) {
+      return window.Q('radar.list', {}).then(function (rows) {
+        if (ctx.basi()) return;
+        ctx.el.innerHTML =
+          '<div class="glass-card">' +
+          '  <p style="margin:0 0 14px;color:var(--text-muted)">Menampilkan daftar prioritas masa berlaku dokumen & kontrak. Indikator <span class="badge badge-err">MERAH</span> menandakan dokumen kedaluwarsa.</p>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Nomor</th><th>Jenis</th><th>Perihal</th><th>Tanggal Berakhir</th><th>Sisa Hari</th></tr></thead><tbody>' +
+          (rows.map(function (r) {
+            var cls = r.status_warna === 'MERAH' ? 'badge-err' : r.status_warna === 'KUNING' ? 'badge-warn' : 'badge-ok';
+            var txt = r.hari_sisa < 0 ? 'Expired ' + Math.abs(r.hari_sisa) + ' hari' : r.hari_sisa + ' hari';
+            return '<tr><td><strong>' + esc(r.nomor) + '</strong></td><td>' + esc(r.jenis_dokumen) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.expired_date) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td></tr>';
+          }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Tidak ada dokumen bertenggat.</td></tr>') +
+          '  </tbody></table></div>' +
+          '</div>';
+      });
+    }
+  });
+
+  // 10. ARCHIVE SEARCH
+  R.daftar('archive-search', {
+    judul: 'Archive Search',
+    muat: function () { return [['archive.search', {}]]; },
+    render: function (ctx) {
+      return window.Q('archive.search', {}).then(function (rows) {
+        if (ctx.basi()) return;
+        ctx.el.innerHTML =
+          '<div class="glass-card">' +
+          '  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">' +
+          '    <input id="arc-q" class="input" placeholder="Cari nomor, perihal, atau jenis dokumen..." style="flex:1;min-width:220px">' +
+          '    <select id="arc-st" class="input" style="max-width:180px"><option value="">Semua Status</option><option>Aktif</option><option>Draf</option></select>' +
+          '  </div>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Nomor</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th></tr></thead><tbody id="arc-tb"></tbody></table></div>' +
+          '</div>';
+
+        function draw() {
+          var q = (document.getElementById('arc-q').value || '').toLowerCase();
+          var st = (document.getElementById('arc-st').value || '').toLowerCase();
+          var filtered = rows.filter(function (r) {
+            return (!q || (r.nomor + ' ' + r.perihal + ' ' + r.jenis).toLowerCase().indexOf(q) > -1) &&
+                   (!st || String(r.status).toLowerCase() === st);
+          });
+          document.getElementById('arc-tb').innerHTML = filtered.map(function (r) {
+            return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong></td><td>' + esc(r.jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.tanggal_terbit) + '</td><td><span class="badge badge-info">' + esc(r.status) + '</span></td></tr>';
+          }).join('');
+        }
+        draw();
+        ctx.on('input', '#arc-q', draw);
+        ctx.on('change', '#arc-st', draw);
+      });
+    }
+  });
+
+  // 11. LAPORAN BULANAN (SVG CHART + EXCEL XLSX + PDF KOP SURAT)
+  R.daftar('laporan-bulanan', {
+    judul: 'Laporan Bulanan & Export',
+    muat: function () { return [['laporan.bulanan', {}]]; },
+    render: function (ctx) {
+      return window.Q('laporan.bulanan', {}).then(function (d) {
+        if (ctx.basi()) return;
+        var rg = d.ringkasan || {};
+        var maxV = Math.max(1, rg.suratMasuk || 0, rg.suratKeluar || 0, rg.suratJalan || 0, rg.eFaktur || 0);
+        var bars = [
+          { lbl: 'Surat Masuk', val: rg.suratMasuk || 0, col: '#00d4ff' },
+          { lbl: 'Surat Keluar', val: rg.suratKeluar || 0, col: '#8B5CF6' },
+          { lbl: 'Surat Jalan', val: rg.suratJalan || 0, col: '#10b981' },
+          { lbl: 'E-Faktur', val: rg.eFaktur || 0, col: '#EAB354' }
+        ];
+
+        ctx.el.innerHTML =
+          '<div class="glass-card">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px">' +
+          '    <div><h2 style="margin:0;font-size:1.05rem">Ringkasan Periode ' + esc(d.bulan) + '</h2></div>' +
+          '    <div style="display:flex;gap:8px">' +
+          '      <button class="btn btn-primary btn-sm" id="exp-xlsx">' + window.svgIcon('download') + ' Export Excel (.xlsx)</button>' +
+          '      <button class="btn btn-secondary btn-sm" id="exp-pdf">' + window.svgIcon('print') + ' Export PDF Kop Surat</button>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div style="display:grid;gap:12px;margin-bottom:20px">' +
+          bars.map(function (b) {
+            var pct = Math.round((b.val / maxV) * 100);
+            return '<div><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>' + b.lbl + '</span><strong>' + b.val + ' dokumen</strong></div>' +
+              '<div style="height:12px;background:var(--surface-low);border-radius:999px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:' + b.col + '"></div></div></div>';
+          }).join('') +
+          '  </div>' +
+          '</div>';
+
+        ctx.on('click', '#exp-xlsx', function () {
+          if (!window.XLSX) return window.toast('Library SheetJS sedang dimuat...', 'err');
+          var wb = window.XLSX.utils.book_new();
+          var ws = window.XLSX.utils.json_to_sheet(bars.map(function (b) { return { Modul: b.lbl, Jumlah: b.val, Periode: d.bulan }; }));
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Ringkasan');
+          window.XLSX.writeFile(wb, 'Laporan_eSURAT_' + d.bulan + '.xlsx');
+          window.toast('File Excel berhasil diunduh!', 'ok');
+        });
+
+        ctx.on('click', '#exp-pdf', function () {
+          if (!window.jspdf) return window.toast('Library jsPDF sedang dimuat...', 'err');
+          var doc = new window.jspdf.jsPDF();
+          doc.setFontSize(14); doc.text('PT UMKM BNI SEJAHTERA — LAPORAN BULANAN', 14, 18);
+          doc.setFontSize(10); doc.text('Periode: ' + d.bulan + ' | Dicetak oleh Sistem e-SURAT UMKM v3.5.1', 14, 25);
+          doc.line(14, 28, 196, 28);
+          var y = 38;
+          bars.forEach(function (b) {
+            doc.text(b.lbl + ': ' + b.val + ' dokumen', 14, y); y += 8;
+          });
+          doc.save('Laporan_eSURAT_' + d.bulan + '.pdf');
+          window.toast('PDF Kop Surat berhasil diunduh!', 'ok');
+        });
+      });
+    }
+  });
+
+  // 12. TRACKING BARANG
+  R.daftar('tracking-barang', {
+    judul: 'Tracking Barang Gudang',
+    muat: function () { return [['barang.list', {}]]; },
+    render: function (ctx) {
+      return window.Q('barang.list', {}).then(function (rows) {
+        if (ctx.basi()) return;
+        ctx.el.innerHTML =
+          '<div class="glass-card">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
+          '    <h2 style="margin:0;font-size:1rem">Stok Barang Siap Kirim (Surat Jalan Batch)</h2>' +
+          '    <button class="btn btn-primary" id="brg-add">' + window.svgIcon('plus') + ' Tambah Barang</button>' +
+          '  </div>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Deskripsi</th><th>Stok</th><th>Terkirim</th><th>Lokasi</th><th>Aksi</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td><strong>' + esc(r.kode_barang) + '</strong></td><td>' + esc(r.deskripsi) + '</td><td><strong>' + r.qty_stock + '</strong> ' + esc(r.satuan) + '</td><td>' + (r.qty_shipped || 0) + '</td><td>' + esc(r.lokasi_gudang) + '</td>' +
+              '<td><button class="btn btn-ghost btn-sm" data-ebrg="' + esc(r.id) + '">' + window.svgIcon('edit') + '</button></td></tr>';
+          }).join('') +
+          '  </tbody></table></div>' +
+          '</div>';
+
+        function openBrg(r) {
+          window.showModal(r.id ? 'Edit Barang' : 'Tambah Barang',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Kode Barang</label><input id="b-kd" class="input" value="' + esc(r.kode_barang || '') + '"></div>' +
+            '  <div class="field"><label>Satuan</label><input id="b-sat" class="input" value="' + esc(r.satuan || 'Pcs') + '"></div>' +
+            '  <div class="field form-full"><label>Deskripsi Barang</label><input id="b-des" class="input" value="' + esc(r.deskripsi || '') + '"></div>' +
+            '  <div class="field"><label>Stok Tersedia</label><input id="b-qty" type="number" class="input" value="' + esc(r.qty_stock || 0) + '"></div>' +
+            '  <div class="field"><label>Lokasi Rak / Gudang</label><input id="b-lok" class="input" value="' + esc(r.lokasi_gudang || 'Gudang Utama') + '"></div>' +
+            '</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="b-save">Simpan</button></div>'
+          );
+          document.getElementById('b-save').onclick = function () {
+            window.T('barang.save', {
+              id: r.id || '', kode_barang: document.getElementById('b-kd').value,
+              satuan: document.getElementById('b-sat').value, deskripsi: document.getElementById('b-des').value,
+              qty_stock: document.getElementById('b-qty').value, lokasi_gudang: document.getElementById('b-lok').value
+            }).then(function () { window.closeModal(); window.toast('Barang tersimpan!', 'ok'); R.muatUlang(true); });
+          };
+        }
+        ctx.on('click', '#brg-add', function () { openBrg({}); });
+        ctx.on('click', '[data-ebrg]', function (e, el) {
+          var r = rows.find(function (x) { return x.id === el.getAttribute('data-ebrg'); });
+          if (r) openBrg(r);
+        });
+      });
+    }
+  });
+
+  // 13. VERIFIKASI QR INTERNAL
+  R.daftar('verifikasi-qr', {
+    judul: 'Verifikasi QR Internal',
+    render: function (ctx) {
+      ctx.el.innerHTML =
+        '<div class="glass-card" style="max-width:680px">' +
+        '  <h2 style="margin:0 0 10px;font-size:1.05rem">Validasi Tanda Tangan QR HMAC-SHA256</h2>' +
+        '  <p style="margin:0 0 16px;color:var(--text-muted);font-size:13.5px">Tempel string hasil scan QR atau ketik nomor surat (contoh: <code>SK-001/UMKM-BNI/XII/2026</code>).</p>' +
+        '  <div style="display:flex;gap:10px">' +
+        '    <input id="iqr-in" class="input" placeholder="Tempel payload QR atau nomor surat...">' +
+        '    <button class="btn btn-primary" id="iqr-btn">Cek Keaslian</button>' +
+        '  </div>' +
+        '  <div id="iqr-out" style="margin-top:16px"></div>' +
+        '</div>';
+      ctx.on('click', '#iqr-btn', function () {
+        var val = document.getElementById('iqr-in').value;
+        window.API.panggil('verifyQR', { qr_data: val }).then(function (r) {
+          document.getElementById('iqr-out').innerHTML = r.valid
+            ? '<div class="badge badge-ok" style="padding:14px;border-radius:12px;display:block"><strong>VALID:</strong> ' + esc(r.nomor) + ' — ' + esc(r.perihal) + ' (' + esc(r.status) + ')</div>'
+            : '<div class="badge badge-err" style="padding:14px;border-radius:12px;display:block"><strong>TIDAK VALID:</strong> ' + esc(r.message) + '</div>';
+        });
+      });
+    }
+  });
+
+  // 14. TAGIHAN & PEMBAYARAN (gas-tagihan-pembayaran)
+  R.daftar('tagihan', {
+    judul: 'Tagihan & Pembayaran (GrupBayar & Kwitansi)',
+    muat: function () { return [['billing.list', {}], ['billing.pending', {}]]; },
+    render: function (ctx) {
+      return Promise.all([window.Q('billing.list', {}), window.Q('billing.pending', {})]).then(function (res) {
+        if (ctx.basi()) return;
+        var list = res[0], pending = res[1];
+        ctx.el.innerHTML =
+          '<div class="glass-card" style="margin-bottom:16px">' +
+          '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
+          '    <h2 style="margin:0;font-size:1rem">Daftar Tagihan Mitra / Pelanggan</h2>' +
+          '    <div style="display:flex;gap:8px">' +
+          '      <button class="btn btn-secondary btn-sm" id="tgh-bayar">Bayar Terpilih (1 Bukti Banyak Tagihan)</button>' +
+          '      <button class="btn btn-primary btn-sm" id="tgh-add">+ Terbitkan Tagihan</button>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th></th><th>ID</th><th>Pelanggan</th><th>Tagihan</th><th>Nominal</th><th>Status</th></tr></thead><tbody>' +
+          list.map(function (t) {
+            return '<tr><td>' + (t.Status === 'Belum Bayar' ? '<input type="checkbox" class="tgh-chk" value="' + esc(t.TagihanID) + '">' : '') + '</td>' +
+              '<td><strong>' + esc(t.TagihanID) + '</strong></td><td>' + esc(t.SubjekNama) + '</td><td>' + esc(t.NamaTagihan) + '</td><td><strong>' + rp(t.Jumlah) + '</strong></td><td><span class="badge ' + (t.Status === 'Lunas' ? 'badge-ok' : 'badge-warn') + '">' + esc(t.Status) + '</span></td></tr>';
+          }).join('') +
+          '  </tbody></table></div>' +
+          '</div>' +
+          '<div class="glass-card">' +
+          '  <h3 style="margin:0 0 12px;font-size:1rem">Antrean Verifikasi Pembayaran (Per GrupBayar)</h3>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>GrupBayar</th><th>Tagihan</th><th>Jumlah</th><th>Metode</th><th>Aksi 1-Klik</th></tr></thead><tbody>' +
+          (pending.map(function (p) {
+            return '<tr><td><strong>' + esc(p.GrupBayar) + '</strong></td><td>' + esc(p.TagihanID) + '</td><td>' + rp(p.Jumlah) + '</td><td>' + esc(p.Metode) + '</td>' +
+              '<td><button class="btn btn-primary btn-sm" data-ver-pay="' + esc(p.GrupBayar) + '">Verifikasi & Terbit Kwitansi</button></td></tr>';
+          }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Tidak ada antrean verifikasi.</td></tr>') +
+          '  </tbody></table></div>' +
+          '</div>';
+
+        ctx.on('click', '#tgh-add', function () {
+          window.showModal('Terbitkan Tagihan',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Nama Pelanggan / Mitra</label><input id="tg-nm" class="input" placeholder="CV Maju Jaya"></div>' +
+            '  <div class="field"><label>No. WA (08...)</label><input id="tg-hp" class="input" placeholder="081234567890"></div>' +
+            '  <div class="field"><label>Nama Tagihan</label><input id="tg-ket" class="input" value="Biaya Layanan Arsip"></div>' +
+            '  <div class="field"><label>Nominal (Rp)</label><input id="tg-nom" type="number" class="input" value="500000"></div>' +
+            '</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="tg-go">Terbitkan</button></div>'
+          );
+          document.getElementById('tg-go').onclick = function () {
+            window.T('billing.genBatch', {
+              SubjekNama: document.getElementById('tg-nm').value, SubjekHP: document.getElementById('tg-hp').value,
+              NamaTagihan: document.getElementById('tg-ket').value, JumlahAsal: document.getElementById('tg-nom').value
+            }).then(function () { window.closeModal(); window.toast('Tagihan terbit!', 'ok'); R.muatUlang(true); });
+          };
+        });
+
+        ctx.on('click', '#tgh-bayar', function () {
+          var ids = [];
+          document.querySelectorAll('.tgh-chk:checked').forEach(function (c) { ids.push(c.value); });
+          if (!ids.length) return window.toast('Centang minimal 1 tagihan Belum Bayar.', 'err');
+          window.T('billing.submitProof', { tagihanIds: ids, Metode: 'Transfer Bank BNI' }).then(function () {
+            window.toast('Bukti pembayaran diajukan ke antrean verifikasi!', 'ok'); R.muatUlang(true);
+          });
+        });
+
+        ctx.on('click', '[data-ver-pay]', function (e, el) {
+          window.T('billing.verifyPayment', { grupBayar: el.getAttribute('data-ver-pay'), terima: true }).then(function (r) {
+            window.toast('Lunas! Kwitansi: ' + r.noKwitansi, 'ok'); R.muatUlang(true);
+          });
+        });
+      });
+    }
+  });
+
+  // 15. CRM & NOTIFIKASI WA (gas-notifikasi-wa-crm)
+  R.daftar('crm-notif', {
+    judul: 'CRM Kontak & Notifikasi WA (Fonnte)',
+    muat: function () { return [['crm.list', {}], ['notif.antrian', {}]]; },
+    render: function (ctx) {
+      return Promise.all([window.Q('crm.list', {}), window.Q('notif.antrian', {})]).then(function (res) {
+        if (ctx.basi()) return;
+        var contacts = res[0], queue = res[1];
+        ctx.el.innerHTML =
+          '<div class="glass-card" style="margin-bottom:16px">' +
+          '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
+          '    <h2 style="margin:0;font-size:1rem">CRM Kontak Terpadu</h2>' +
+          '    <div style="display:flex;gap:8px">' +
+          '      <button class="btn btn-secondary btn-sm" id="crm-blast">Blast WA Massal</button>' +
+          '      <button class="btn btn-primary btn-sm" id="crm-add">+ Tambah Kontak</button>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Nama</th><th>No. WA</th><th>Segmen</th><th>Status WA</th><th>Opt-Out</th></tr></thead><tbody>' +
+          contacts.map(function (c) {
+            return '<tr><td><strong>' + esc(c.Nama) + '</strong></td><td style="font-family:monospace">' + esc(c.NoWA) + '</td><td>' + esc(c.Segmen) + '</td><td><span class="badge badge-ok">' + esc(c.StatusWA) + '</span></td><td>' + esc(c.OptOut) + '</td></tr>';
+          }).join('') +
+          '  </tbody></table></div>' +
+          '</div>' +
+          '<div class="glass-card">' +
+          '  <h3 style="margin:0 0 12px;font-size:1rem">Antrean Notifikasi Non-Blocking (AntrianNotif)</h3>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Kanal</th><th>Penerima</th><th>Event</th><th>Status</th></tr></thead><tbody>' +
+          queue.map(function (q) {
+            return '<tr><td><span class="badge badge-info">' + esc(q.Kanal) + '</span></td><td>' + esc(q.NamaPenerima) + '</td><td>' + esc(q.Event) + '</td><td><span class="badge ' + (q.Status === 'Terkirim' ? 'badge-ok' : 'badge-warn') + '">' + esc(q.Status) + '</span></td></tr>';
+          }).join('') +
+          '  </tbody></table></div>' +
+          '</div>';
+
+        ctx.on('click', '#crm-add', function () {
+          window.showModal('Tambah Kontak CRM',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Nama</label><input id="c-nm" class="input"></div>' +
+            '  <div class="field"><label>No. WhatsApp (08...)</label><input id="c-wa" class="input"></div>' +
+            '  <div class="field form-full"><label>Segmen</label><input id="c-seg" class="input" value="Mitra UMKM"></div>' +
+            '</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="c-save">Simpan</button></div>'
+          );
+          document.getElementById('c-save').onclick = function () {
+            window.T('crm.save', { Nama: document.getElementById('c-nm').value, NoWA: document.getElementById('c-wa').value, Segmen: document.getElementById('c-seg').value }).then(function () {
+              window.closeModal(); window.toast('Kontak disimpan!', 'ok'); R.muatUlang(true);
+            });
+          };
+        });
+
+        ctx.on('click', '#crm-blast', function () {
+          window.showModal('Blast WhatsApp Ber-Batch',
+            '<div class="form-grid">' +
+            '  <div class="field form-full"><label>Judul Kampanye</label><input id="bl-jd" class="input" value="Info Layanan e-SURAT BNI"></div>' +
+            '  <div class="field form-full"><label>Pesan (Gunakan {nama} untuk personalisasi)</label><textarea id="bl-ps" class="input" rows="3">Halo {nama}, mohon periksa pembaruan dokumen pengadaan Anda.</textarea></div>' +
+            '</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="bl-go">Masukkan ke Antrean Blast</button></div>'
+          );
+          document.getElementById('bl-go').onclick = function () {
+            window.T('notif.blast', { Judul: document.getElementById('bl-jd').value, Pesan: document.getElementById('bl-ps').value }).then(function (r) {
+              window.closeModal(); window.toast(r.queued + ' pesan masuk antrean background!', 'ok'); R.muatUlang(true);
+            });
+          };
+        });
+      });
+    }
+  });
+
+  // 16. HISTORY LOG
+  R.daftar('history-log', {
+    judul: 'History Log (Audit Trail)',
+    muat: function () { return [['history.list', {}]]; },
+    render: function (ctx) {
+      return window.Q('history.list', {}).then(function (rows) {
+        if (ctx.basi()) return;
+        ctx.el.innerHTML =
+          '<div class="glass-card"><div class="tbl-wrap"><table><thead><tr><th>Waktu</th><th>Aksi</th><th>Tabel</th><th>Perubahan</th><th>User</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td style="font-size:12px">' + esc(r.timestamp) + '</td><td><span class="badge badge-info">' + esc(r.action) + '</span></td><td>' + esc(r.sheet_affected) + '</td><td>' + esc(r.field_changed) + ': ' + esc(r.new_value) + '</td><td>' + esc(r.user_email) + '</td></tr>';
+          }).join('') +
+          '</tbody></table></div></div>';
+      });
+    }
+  });
+
+  // 17. USER MANAGEMENT
+  R.daftar('user-management', {
+    judul: 'User Management & RBAC',
+    muat: function () { return [['users.list', {}]]; },
+    render: function (ctx) {
+      return window.Q('users.list', {}).then(function (rows) {
+        if (ctx.basi()) return;
+        ctx.el.innerHTML =
+          '<div class="glass-card">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
+          '    <h2 style="margin:0;font-size:1rem">Daftar Pengguna Terdaftar</h2>' +
+          '    <button class="btn btn-primary" id="usr-add">' + window.svgIcon('plus') + ' Tambah Pengguna</button>' +
+          '  </div>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Nama</th><th>Email</th><th>Role RBAC</th><th>Unit</th><th>Aktif</th><th>Aksi</th></tr></thead><tbody>' +
+          rows.map(function (u) {
+            return '<tr><td><strong>' + esc(u.nama) + '</strong></td><td>' + esc(u.email) + '</td><td><span class="badge badge-info">' + esc(u.role) + '</span></td><td>' + esc(u.unit) + '</td><td>' + esc(u.aktif) + '</td>' +
+              '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-eu="' + esc(u.id) + '">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-du="' + esc(u.id) + '">' + window.svgIcon('trash') + '</button></div></td></tr>';
+          }).join('') +
+          '  </tbody></table></div>' +
+          '</div>';
+
+        function openU(u) {
+          window.showModal(u.id ? 'Edit Pengguna' : 'Tambah Pengguna',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Nama Lengkap</label><input id="u-nm" class="input" value="' + esc(u.nama || '') + '"></div>' +
+            '  <div class="field"><label>Email Google</label><input id="u-em" class="input" value="' + esc(u.email || '') + '"></div>' +
+            '  <div class="field"><label>Role RBAC</label><select id="u-rl" class="input">' +
+            ['Super Admin', 'Admin', 'Staf Administrasi', 'Staf Gudang'].map(function (rl) { return '<option ' + (u.role === rl ? 'selected' : '') + '>' + rl + '</option>'; }).join('') +
+            '  </select></div>' +
+            '  <div class="field"><label>Unit</label><input id="u-un" class="input" value="' + esc(u.unit || 'Pusat') + '"></div>' +
+            '</div><div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="u-save">Simpan</button></div>'
+          );
+          document.getElementById('u-save').onclick = function () {
+            window.T('users.save', {
+              id: u.id || '', nama: document.getElementById('u-nm').value, email: document.getElementById('u-em').value,
+              role: document.getElementById('u-rl').value, unit: document.getElementById('u-un').value, aktif: 'YA'
+            }).then(function () { window.closeModal(); window.toast('User tersimpan!', 'ok'); R.muatUlang(true); });
+          };
+        }
+        ctx.on('click', '#usr-add', function () { openU({}); });
+        ctx.on('click', '[data-eu]', function (e, el) {
+          var u = rows.find(function (x) { return x.id === el.getAttribute('data-eu'); });
+          if (u) openU(u);
+        });
+        ctx.on('click', '[data-du]', function (e, el) {
+          var id = el.getAttribute('data-du');
+          window.T('users.delete', { id: id }).then(function () { window.toast('User dihapus & sesi dicabut', 'ok'); R.muatUlang(true); });
+        });
+      });
+    }
+  });
+
+  // 18. SETTINGS + SCRIPT PROPERTIES RAHASIA + MIGRASI DATABASE
+  R.daftar('settings', {
+    judul: 'Settings, Rahasia & Migrasi Database',
+    muat: function () { return [['settings.get', {}], ['rahasia.get', {}]]; },
+    render: function (ctx) {
+      return Promise.all([window.Q('settings.get', {}), window.Q('rahasia.get', {})]).then(function (res) {
+        if (ctx.basi()) return;
+        var s = res[0], rah = res[1];
+        ctx.el.innerHTML =
+          '<div style="display:grid;gap:18px">' +
+          '  <div class="glass-card">' +
+          '    <h2 style="margin:0 0 14px;font-size:1.05rem">Profil Organisasi & Kop Surat</h2>' +
+          '    <div class="form-grid">' +
+          '      <div class="field"><label>Nama Organisasi</label><input id="st-org" class="input" value="' + esc(s.org_name || '') + '"></div>' +
+          '      <div class="field"><label>Kode Surat (Contoh: UMKM-BNI)</label><input id="st-kd" class="input" value="' + esc(s.org_code || '') + '"></div>' +
+          '      <div class="field form-full"><label>Alamat Lengkap</label><input id="st-alm" class="input" value="' + esc(s.org_address || '') + '"></div>' +
+          '    </div>' +
+          '    <div style="margin-top:14px;display:flex;gap:8px">' +
+          '      <button class="btn btn-primary" id="st-save">Simpan Pengaturan</button>' +
+          '      <button class="btn btn-ghost" id="st-clear-cache">Bersihkan Cache Server</button>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="glass-card">' +
+          '    <h2 style="margin:0 0 8px;font-size:1.05rem">Rahasia Script Properties (Masking Aman)</h2>' +
+          '    <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">Token disimpan terenkripsi di Google Script Properties, tidak pernah dikirim utuh ke browser.</p>' +
+          '    <div class="form-grid">' +
+          '      <div class="field"><label>FONNTE_TOKEN (' + (rah.FONNTE_TOKEN && rah.FONNTE_TOKEN.ada ? esc(rah.FONNTE_TOKEN.samar) : 'Belum diatur') + ')</label><input id="rh-fonnte" type="password" class="input" placeholder="Masukkan token baru..."></div>' +
+          '      <div class="field"><label>GOOGLE_CLIENT_ID (' + (rah.GOOGLE_CLIENT_ID && rah.GOOGLE_CLIENT_ID.ada ? esc(rah.GOOGLE_CLIENT_ID.samar) : 'Belum diatur') + ')</label><input id="rh-gci" class="input" placeholder="xxx.apps.googleusercontent.com"></div>' +
+          '    </div>' +
+          '    <button class="btn btn-secondary" id="rh-save" style="margin-top:12px">Simpan Rahasia ke Script Properties</button>' +
+          '  </div>' +
+          '  <div class="glass-card">' +
+          '    <h2 style="margin:0 0 8px;font-size:1.05rem">Migrasi Database Antar-Spreadsheet (gas-migrasi-database)</h2>' +
+          '    <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">Spreadsheet sumber hanya dibaca (Read-Only), pencocokan berbasis header & upsert idempoten.</p>' +
+          '    <div class="form-grid">' +
+          '      <div class="field"><label>ID / URL Spreadsheet Lama</label><input id="mg-id" class="input" placeholder="https://docs.google.com/spreadsheets/d/..."></div>' +
+          '      <div class="field"><label>Nama Sheet</label><select id="mg-sh" class="input"><option>SuratMasuk</option><option>SuratKeluar</option><option>Users</option><option>KontrakMasuk</option></select></div>' +
+          '    </div>' +
+          '    <div style="display:flex;gap:8px;margin-top:12px">' +
+          '      <button class="btn btn-ghost" id="mg-dry">1. Dry-Run (Pindai Simulasi)</button>' +
+          '      <button class="btn btn-primary" id="mg-run">2. Jalankan Migrasi Nyata</button>' +
+          '    </div>' +
+          '    <div id="mg-out" style="margin-top:10px;font-size:13px"></div>' +
+          '  </div>' +
+          '</div>';
+
+        ctx.on('click', '#st-save', function () {
+          window.T('settings.save', {
+            org_name: document.getElementById('st-org').value, org_code: document.getElementById('st-kd').value,
+            org_address: document.getElementById('st-alm').value
+          }).then(function () { window.toast('Pengaturan disimpan!', 'ok'); });
+        });
+        ctx.on('click', '#st-clear-cache', function () {
+          window.T('cache.clear', {}).then(function () { window.toast('Cache server dibersihkan!', 'ok'); });
+        });
+        ctx.on('click', '#rh-save', function () {
+          var ft = document.getElementById('rh-fonnte').value;
+          var gc = document.getElementById('rh-gci').value;
+          var ps = [];
+          if (ft) ps.push(window.T('rahasia.simpan', { kunci: 'FONNTE_TOKEN', nilai: ft }));
+          if (gc) ps.push(window.T('rahasia.simpan', { kunci: 'GOOGLE_CLIENT_ID', nilai: gc }));
+          Promise.all(ps).then(function () { window.toast('Rahasia aman tersimpan di Script Properties!', 'ok'); R.muatUlang(true); });
+        });
+        function runMig(dry) {
+          window.T('migrasi.jalankan', {
+            sourceId: document.getElementById('mg-id').value,
+            sheetName: document.getElementById('mg-sh').value, dryRun: dry
+          }).then(function (r) {
+            document.getElementById('mg-out').innerHTML = '<div class="badge badge-ok">' + (dry ? '[SIMULASI DRY-RUN]' : '[MIGRASI SELESAI]') + ' Sumber: ' + r.totalSumber + ' | Masuk: ' + r.inserted + ' | Dilewati: ' + r.skipped + '</div>';
+          });
+        }
+        ctx.on('click', '#mg-dry', function () { runMig(true); });
+        ctx.on('click', '#mg-run', function () { runMig(false); });
+      });
+    }
+  });
+})();

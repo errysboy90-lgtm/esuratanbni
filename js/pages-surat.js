@@ -1,0 +1,506 @@
+/**
+ * pages-surat.js — Dashboard, Surat Masuk, Surat Keluar (+ Doc Engine),
+ * Surat Jalan Batch (+ Thermal Printer), Kontrak Keluar/Masuk, E-Faktur, Arsip Penting.
+ */
+(function () {
+  var R = window.Router;
+  var esc = window.esc;
+  var rp = window.rp;
+
+  var JENIS_SURAT = [
+    { kode: 'SK', nama: 'Surat Keputusan (SK)' },
+    { kode: 'SP', nama: 'Surat Perjanjian (SP)' },
+    { kode: 'SPR', nama: 'Surat Perintah (SPR)' },
+    { kode: 'SKU', nama: 'Surat Kuasa (SKU)' },
+    { kode: 'SI', nama: 'Surat Izin (SI)' },
+    { kode: 'STT', nama: 'Surat Tanda Terima (STT)' },
+    { kode: 'SR', nama: 'Surat Rekomendasi (SR)' },
+    { kode: 'SU', nama: 'Surat Undangan (SU)' },
+    { kode: 'SPB_P', nama: 'Surat Pemberitahuan (SP)' },
+    { kode: 'SD', nama: 'Surat Dinas (SD)' },
+    { kode: 'SPN', nama: 'Surat Pengantar (SPN)' },
+    { kode: 'REF', nama: 'Surat Referensi (REF)' },
+    { kode: 'STB', nama: 'Surat Tunjukan Bukti (STB)' },
+    { kode: 'SKS', nama: 'Surat Kesalahan (SKS)' },
+    { kode: 'SPB', nama: 'Surat Pembatalan (SPB)' },
+    { kode: 'SPH', nama: 'Surat Perubahan (SPH)' },
+    { kode: 'SPG', nama: 'Surat Penegasan (SPG)' },
+    { kode: 'BA', nama: 'Berita Acara (BA — Retroaktif)' },
+    { kode: 'MNT', nama: 'Notulensi/Minutes (MNT — Retroaktif)' }
+  ];
+
+  function badgeStatus(s) {
+    var st = String(s || '').toLowerCase();
+    if (st === 'aktif' || st === 'terverifikasi' || st === 'lunas' || st === 'dikirim' || st === 'terbit' || st === 'normal') return '<span class="badge badge-ok">' + esc(s) + '</span>';
+    if (st === 'draf' || st === 'diproses' || st === 'menunggu' || st === 'menunggu_ttd' || st === 'siap kirim') return '<span class="badge badge-warn">' + esc(s) + '</span>';
+    return '<span class="badge badge-err">' + esc(s) + '</span>';
+  }
+
+  function modalHapus(judul, onConfirm) {
+    window.showModal('Konfirmasi Hapus',
+      '<p style="margin:0 0 18px;color:var(--text-muted)">Apakah Anda yakin ingin menghapus <strong>' + esc(judul) + '</strong>? Tindakan ini tercatat di History Log.</p>' +
+      '<div style="display:flex;justify-content:flex-end;gap:10px">' +
+      '  <button class="btn btn-ghost" onclick="closeModal()">Batal</button>' +
+      '  <button class="btn btn-danger" id="btn-confirm-del">Ya, Hapus</button>' +
+      '</div>'
+    );
+    setTimeout(function () {
+      var b = document.getElementById('btn-confirm-del');
+      if (b) b.onclick = function () { window.closeModal(); onConfirm(); };
+    }, 30);
+  }
+
+  // 1. DASHBOARD
+  R.daftar('dashboard', {
+    judul: 'Dashboard Operasional',
+    muat: function () { return [['dash.summary', {}]]; },
+    render: function (ctx) {
+      return window.Q('dash.summary', {}).then(function (d) {
+        if (ctx.basi()) return;
+        var k = d.kpi || {};
+        var radHtml = (d.radarTop10 || []).map(function (r) {
+          var cls = r.status_warna === 'MERAH' ? 'badge-err' : r.status_warna === 'KUNING' ? 'badge-warn' : 'badge-ok';
+          var txt = r.hari_sisa < 0 ? 'Expired ' + Math.abs(r.hari_sisa) + ' hr' : r.hari_sisa + ' hari lagi';
+          return '<tr><td><strong>' + esc(r.nomor) + '</strong><br><span style="font-size:12px;color:var(--text-muted)">' + esc(r.jenis_dokumen) + '</span></td><td>' + esc(r.perihal) + '</td><td>' + esc(r.expired_date) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td></tr>';
+        }).join('') || '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Belum ada dokumen dengan tenggat waktu.</td></tr>';
+
+        ctx.el.innerHTML =
+          '<div class="kpi-grid">' +
+          '  <div class="glass-card"><div class="kpi-lbl">Surat Masuk</div><div class="kpi-val" style="color:var(--accent)">' + (k.suratMasuk || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">Total diagendakan</div></div>' +
+          '  <div class="glass-card"><div class="kpi-lbl">Surat Keluar</div><div class="kpi-val" style="color:#a78bfa">' + (k.suratKeluar || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">Nomor atomik & QR</div></div>' +
+          '  <div class="glass-card"><div class="kpi-lbl">Surat Jalan Batch</div><div class="kpi-val" style="color:var(--success)">' + (k.suratJalan || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">Pengiriman logistik</div></div>' +
+          '  <div class="glass-card"><div class="kpi-lbl">Radar Tenggat Merah</div><div class="kpi-val" style="color:var(--error)">' + (k.expiredCount || 0) + '</div><div style="font-size:12px;color:var(--text-muted)">' + (k.warningCount || 0) + ' mendekati tenggat</div></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px">' +
+          '  <div class="glass-card">' +
+          '    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">' +
+          '      <h2 style="margin:0;font-size:1rem">Radar Tenggat (Top 10 Prioritas)</h2>' +
+          '      <a href="#/radar-tenggat" class="btn btn-ghost btn-sm">Lihat Semua</a>' +
+          '    </div>' +
+          '    <div class="tbl-wrap"><table><thead><tr><th>Nomor</th><th>Perihal</th><th>Tenggat</th><th>Status</th></tr></thead><tbody>' + radHtml + '</tbody></table></div>' +
+          '  </div>' +
+          '  <div class="glass-card">' +
+          '    <h2 style="margin:0 0 14px;font-size:1rem">Aksi Cepat & Aktivitas Terbaru</h2>' +
+          '    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px">' +
+          '      <a href="#/surat-keluar" class="btn btn-primary btn-sm">+ Buat Surat Keluar</a>' +
+          '      <a href="#/surat-jalan" class="btn btn-secondary btn-sm">+ Batch Surat Jalan</a>' +
+          '      <a href="#/surat-masuk" class="btn btn-ghost btn-sm">+ Catat Surat Masuk</a>' +
+          '      <a href="#/verifikasi-qr" class="btn btn-ghost btn-sm">Scan Verifikasi QR</a>' +
+          '    </div>' +
+          '    <div style="display:flex;flex-direction:column;gap:8px">' +
+          (d.recentLogs || []).map(function (l) {
+            return '<div style="padding:10px;border-radius:10px;background:var(--surface-low);border:1px solid var(--border);font-size:12.5px"><strong>' + esc(l.action) + '</strong> · ' + esc(l.sheet_affected) + ' <span style="color:var(--text-muted)">(' + esc(l.new_value || l.field_changed) + ')</span></div>';
+          }).join('') +
+          '    </div>' +
+          '  </div>' +
+          '</div>';
+      });
+    }
+  });
+
+  // 2. SURAT MASUK
+  R.daftar('surat-masuk', {
+    judul: 'Surat Masuk',
+    muat: function () { return [['suratMasuk.list', {}]]; },
+    render: function (ctx) {
+      return window.Q('suratMasuk.list', {}).then(function (rows) {
+        if (ctx.basi()) return;
+        ctx.el.innerHTML =
+          '<div class="glass-card">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
+          '    <input id="sm-q" class="input" placeholder="Cari pengirim / perihal..." style="max-width:300px">' +
+          '    <button class="btn btn-primary" id="sm-add">' + window.svgIcon('plus') + ' Tambah Surat Masuk</button>' +
+          '  </div>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Agenda</th><th>Tanggal</th><th>Pengirim</th><th>Perihal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sm-tb"></tbody></table></div>' +
+          '</div>';
+
+        function draw(list) {
+          document.getElementById('sm-tb').innerHTML = list.map(function (r) {
+            return '<tr><td><strong>' + esc(r.nomor_agenda) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.pengirim) + '</td><td>' + esc(r.perihal) + '</td><td>' + badgeStatus(r.status) + '</td>' +
+              '<td><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" data-edit="' + esc(r.id) + '">' + window.svgIcon('edit') + '</button><button class="btn btn-danger btn-sm" data-del="' + esc(r.id) + '">' + window.svgIcon('trash') + '</button></div></td></tr>';
+          }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada surat masuk.</td></tr>';
+        }
+        draw(rows);
+
+        ctx.on('input', '#sm-q', function (e, el) {
+          var q = el.value.toLowerCase();
+          draw(rows.filter(function (r) { return (r.pengirim + ' ' + r.perihal + ' ' + r.nomor_agenda).toLowerCase().indexOf(q) > -1; }));
+        });
+        ctx.on('click', '#sm-add', function () { formSm({}); });
+        ctx.on('click', '[data-edit]', function (e, el) {
+          var r = rows.find(function (x) { return x.id === el.getAttribute('data-edit'); });
+          if (r) formSm(r);
+        });
+        ctx.on('click', '[data-del]', function (e, el) {
+          var id = el.getAttribute('data-del');
+          modalHapus('Surat Masuk ' + id, function () {
+            window.T('suratMasuk.delete', { id: id }).then(function () { window.toast('Dihapus', 'ok'); R.muatUlang(true); });
+          });
+        });
+
+        function formSm(r) {
+          window.showModal(r.id ? 'Edit Surat Masuk' : 'Tambah Surat Masuk',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Tanggal Surat</label><input id="f-tgl" type="date" class="input" value="' + esc(r.tanggal || new Date().toISOString().slice(0, 10)) + '"></div>' +
+            '  <div class="field"><label>Status</label><select id="f-st" class="input"><option ' + (r.status === 'Diterima' ? 'selected' : '') + '>Diterima</option><option ' + (r.status === 'Diproses' ? 'selected' : '') + '>Diproses</option><option ' + (r.status === 'Selesai' ? 'selected' : '') + '>Selesai</option></select></div>' +
+            '  <div class="field form-full"><label>Pengirim</label><input id="f-peng" class="input" value="' + esc(r.pengirim || '') + '" placeholder="Nama instansi / pengirim"></div>' +
+            '  <div class="field form-full"><label>Perihal</label><input id="f-per" class="input" value="' + esc(r.perihal || '') + '" placeholder="Ringkasan perihal surat"></div>' +
+            '  <div class="field form-full"><label>Unggah Hasil Pindai (Max 50 MB)</label><input id="f-file" type="file" class="input"></div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="f-save">Simpan</button></div>'
+          );
+          document.getElementById('f-save').onclick = async function () {
+            var file = document.getElementById('f-file').files[0];
+            var fp = r.file_path || '';
+            if (file) fp = await window.uploadFileChunked(file, 'FOLDER_SURAT_MASUK');
+            window.T('suratMasuk.save', {
+              id: r.id || '', tanggal: document.getElementById('f-tgl').value,
+              pengirim: document.getElementById('f-peng').value, perihal: document.getElementById('f-per').value,
+              status: document.getElementById('f-st').value, file_path: fp
+            }).then(function () { window.closeModal(); window.toast('Surat Masuk tersimpan!', 'ok'); R.muatUlang(true); });
+          };
+        }
+      });
+    }
+  });
+
+  // 3. SURAT KELUAR + DOC ENGINE
+  R.daftar('surat-keluar', {
+    judul: 'Surat Keluar & Template Doc Engine',
+    muat: function () { return [['suratKeluar.list', {}], ['de.template.list', {}], ['de.dokumen.list', {}]]; },
+    render: function (ctx) {
+      return Promise.all([
+        window.Q('suratKeluar.list', {}),
+        window.Q('de.template.list', {}),
+        window.Q('de.dokumen.list', {})
+      ]).then(function (res) {
+        if (ctx.basi()) return;
+        var rows = res[0], tpls = res[1], deDocs = res[2];
+        var tab = ctx.state.tab || 'surat';
+
+        ctx.el.innerHTML =
+          '<div class="tabs">' +
+          '  <button class="tab-btn ' + (tab === 'surat' ? 'active' : '') + '" data-tab="surat">19 Jenis Surat Keluar</button>' +
+          '  <button class="tab-btn ' + (tab === 'docengine' ? 'active' : '') + '" data-tab="docengine">Template Doc Engine (Google Docs/PIN)</button>' +
+          '</div>' +
+          '<div id="sk-body"></div>';
+
+        var body = document.getElementById('sk-body');
+        if (tab === 'surat') {
+          body.innerHTML =
+            '<div class="glass-card">' +
+            '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
+            '    <input id="sk-q" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
+            '    <button class="btn btn-primary" id="sk-add">' + window.svgIcon('plus') + ' Terbitkan Surat Keluar</button>' +
+            '  </div>' +
+            '  <div class="tbl-wrap"><table><thead><tr><th>Nomor Surat</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sk-tb"></tbody></table></div>' +
+            '</div>';
+
+          function drawSk(list) {
+            document.getElementById('sk-tb').innerHTML = list.map(function (r) {
+              return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.nomor) + '" title="Salin Nomor">' + window.svgIcon('copy') + '</button></td>' +
+                '<td>' + esc(r.kode_jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.tanggal_terbit) + '</td><td>' + badgeStatus(r.status) + '</td>' +
+                '<td><div style="display:flex;gap:6px">' +
+                '<button class="btn btn-secondary btn-sm" data-qr="' + esc(r.id) + '" title="Preview QR">' + window.svgIcon('qr') + '</button>' +
+                (r.status === 'Draf' ? '<button class="btn btn-primary btn-sm" data-app="' + esc(r.id) + '" title="Approve">' + window.svgIcon('check') + '</button>' : '') +
+                '<button class="btn btn-ghost btn-sm" data-edit-sk="' + esc(r.id) + '">' + window.svgIcon('edit') + '</button>' +
+                '</div></td></tr>';
+            }).join('');
+          }
+          drawSk(rows);
+
+          ctx.on('input', '#sk-q', function (e, el) {
+            var q = el.value.toLowerCase();
+            drawSk(rows.filter(function (r) { return (r.nomor + ' ' + r.perihal).toLowerCase().indexOf(q) > -1; }));
+          });
+          ctx.on('click', '[data-copy]', function (e, el) { window.copyText(el.getAttribute('data-copy')); });
+          ctx.on('click', '[data-app]', function (e, el) {
+            window.T('suratKeluar.approve', { id: el.getAttribute('data-app') }).then(function () {
+              window.toast('Dokumen disetujui & aktif!', 'ok'); R.muatUlang(true);
+            });
+          });
+          ctx.on('click', '[data-qr]', function (e, el) {
+            var r = rows.find(function (x) { return x.id === el.getAttribute('data-qr'); });
+            if (!r) return;
+            window.showModal('Detail & QR Verifikasi HMAC-SHA256',
+              '<div style="display:grid;gap:10px">' +
+              '  <div><strong>Nomor:</strong> <span style="font-family:monospace">' + esc(r.nomor) + '</span></div>' +
+              '  <div><strong>Perihal:</strong> ' + esc(r.perihal) + '</div>' +
+              '  <div><strong>Status:</strong> ' + badgeStatus(r.status) + '</div>' +
+              '  <div class="field"><label>Payload QR Code (ISO/IEC 18004)</label><textarea class="input" readonly rows="3">' + esc(r.qr_code_data) + '</textarea></div>' +
+              '  <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="copyText(\'' + esc(r.qr_code_data) + '\')">Salin Payload QR</button></div>' +
+              '</div>'
+            );
+          });
+          ctx.on('click', '#sk-add', function () {
+            window.showModal('Buat Dokumen Surat Keluar (Atomik)',
+              '<div class="form-grid">' +
+              '  <div class="field form-full"><label>Jenis Dokumen (17 GLOBAL_SK / 2 BA_RETRO)</label><select id="sk-jenis" class="input">' +
+              JENIS_SURAT.map(function (j) { return '<option value="' + j.kode.replace('_P', '') + '">' + j.nama + '</option>'; }).join('') +
+              '  </select></div>' +
+              '  <div class="field"><label>Tanggal Terbit (Retroaktif untuk BA/MNT)</label><input id="sk-tgl" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+              '  <div class="field"><label>Masa Berlaku (Hari)</label><input id="sk-exp" type="number" class="input" value="365"></div>' +
+              '  <div class="field form-full"><label>Perihal</label><input id="sk-per" class="input" placeholder="Perihal dokumen"></div>' +
+              '  <div class="field form-full"><label>Tujuan / Penerima</label><input id="sk-tuj" class="input" placeholder="Nama instansi / divisi tujuan"></div>' +
+              '</div>' +
+              '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="sk-save">Terbitkan Nomor Atomik</button></div>'
+            );
+            document.getElementById('sk-save').onclick = function () {
+              var sel = document.getElementById('sk-jenis');
+              window.T('suratKeluar.create', {
+                kode_jenis: sel.value, jenis: sel.options[sel.selectedIndex].text,
+                tanggal_terbit: document.getElementById('sk-tgl').value,
+                expired_days: document.getElementById('sk-exp').value,
+                perihal: document.getElementById('sk-per').value,
+                tujuan: document.getElementById('sk-tuj').value
+              }).then(function (created) {
+                window.closeModal();
+                window.toast('Terbit: ' + created.nomor, 'ok');
+                R.muatUlang(true);
+              });
+            };
+          });
+          ctx.on('click', '[data-edit-sk]', function (e, el) {
+            var r = rows.find(function (x) { return x.id === el.getAttribute('data-edit-sk'); });
+            if (!r) return;
+            window.showModal('Edit & Unggah Berkas: ' + r.nomor,
+              '<div class="form-grid">' +
+              '  <div class="field form-full"><label>Perihal</label><input id="esk-per" class="input" value="' + esc(r.perihal) + '"></div>' +
+              '  <div class="field form-full"><label>Unggah PDF Final (Chunk 5 MB)</label><input id="esk-file" type="file" class="input"></div>' +
+              '</div>' +
+              '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="esk-save">Simpan</button></div>'
+            );
+            document.getElementById('esk-save').onclick = async function () {
+              var f = document.getElementById('esk-file').files[0];
+              var fp = r.file_path || '';
+              if (f) fp = await window.uploadFileChunked(f, 'FOLDER_SURAT_KELUAR');
+              window.T('suratKeluar.update', { id: r.id, perihal: document.getElementById('esk-per').value, file_path: fp }).then(function () {
+                window.closeModal(); window.toast('Diperbarui', 'ok'); R.muatUlang(true);
+              });
+            };
+          });
+        } else {
+          body.innerHTML =
+            '<div class="glass-card" style="margin-bottom:16px">' +
+            '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h3 style="margin:0">Template Terdaftar (gas-doc-engine)</h3><button class="btn btn-primary btn-sm" id="de-new-doc">+ Isi Form Template</button></div>' +
+            '  <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Nama Template</th><th>Engine</th><th>Field Terdeteksi</th></tr></thead><tbody>' +
+            tpls.map(function (t) {
+              var fields = []; try { fields = JSON.parse(t.bidang || '[]'); } catch (e) {}
+              return '<tr><td><strong>' + esc(t.kode) + '</strong></td><td>' + esc(t.nama) + '</td><td><span class="badge badge-info">' + esc(t.engine) + '</span></td><td>' + fields.map(function (f) { return f.key; }).join(', ') + '</td></tr>';
+            }).join('') +
+            '  </tbody></table></div>' +
+            '</div>' +
+            '<div class="glass-card">' +
+            '  <h3 style="margin:0 0 12px">Antrean Persetujuan & Terbit Dokumen</h3>' +
+            '  <div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Nomor Terbit</th><th>Status</th><th>Kode Verifikasi</th><th>Aksi</th></tr></thead><tbody>' +
+            (deDocs.map(function (d) {
+              return '<tr><td>' + esc(d.id) + '</td><td><strong>' + esc(d.nomor || '-') + '</strong></td><td>' + badgeStatus(d.status) + '</td><td style="font-family:monospace">' + esc(d.kodeVerifikasi) + '</td><td>' +
+                (d.status !== 'TERBIT' ? '<button class="btn btn-primary btn-sm" data-terbit="' + esc(d.id) + '">Setujui & Terbitkan (PIN)</button>' : '<span class="badge badge-ok">Beku Permanen</span>') + '</td></tr>';
+            }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada dokumen dari Doc Engine.</td></tr>') +
+            '  </tbody></table></div>' +
+            '</div>';
+
+          ctx.on('click', '#de-new-doc', function () {
+            var tpl = tpls[0]; if (!tpl) return;
+            var fields = []; try { fields = JSON.parse(tpl.bidang || '[]'); } catch (e) {}
+            window.showModal('Form Otomatis: ' + tpl.nama,
+              '<div class="form-grid">' +
+              fields.map(function (f) {
+                return '<div class="field form-full"><label>' + esc(f.label) + '</label>' +
+                  (f.type === 'textarea' ? '<textarea id="de-f-' + f.key + '" class="input" rows="3"></textarea>' : '<input id="de-f-' + f.key + '" class="input">') + '</div>';
+              }).join('') +
+              '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-primary" id="de-sub">Simpan Draf & Ajukan TTD</button></div>'
+            );
+            document.getElementById('de-sub').onclick = function () {
+              var isian = {};
+              fields.forEach(function (f) { isian[f.key] = document.getElementById('de-f-' + f.key).value; });
+              window.T('de.dokumen.buat', { templateId: tpl.id, dataIsian: isian }).then(function () {
+                window.closeModal(); window.toast('Diajukan untuk tanda tangan pejabat!', 'ok'); R.muatUlang(true);
+              });
+            };
+          });
+          ctx.on('click', '[data-terbit]', function (e, el) {
+            window.T('de.dokumen.terbitkan', { dokumenId: el.getAttribute('data-terbit'), bypass: true }).then(function (doc) {
+              window.toast('Dokumen Resmi Terbit: ' + doc.nomor, 'ok'); R.muatUlang(true);
+            });
+          });
+        }
+
+        ctx.on('click', '[data-tab]', function (e, el) {
+          ctx.state.tab = el.getAttribute('data-tab');
+          R.tampilkan(true);
+        });
+      });
+    }
+  });
+
+  // 4. SURAT JALAN BATCH + THERMAL PRINTER
+  R.daftar('surat-jalan', {
+    judul: 'Surat Jalan Batch & Cetak Thermal',
+    muat: function () { return [['suratJalan.list', {}], ['barang.list', {}]]; },
+    render: function (ctx) {
+      return Promise.all([window.Q('suratJalan.list', {}), window.Q('barang.list', {})]).then(function (res) {
+        if (ctx.basi()) return;
+        var sjs = res[0], brgs = res[1];
+        ctx.el.innerHTML =
+          '<div class="glass-card">' +
+          '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
+          '    <h2 style="margin:0;font-size:1rem">Daftar Surat Jalan Massal (Batch)</h2>' +
+          '    <button class="btn btn-primary" id="sj-new">' + window.svgIcon('plus') + ' Buat Batch Surat Jalan</button>' +
+          '  </div>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th>Nomor SJ</th><th>Tanggal</th><th>Penerima</th><th>Status</th><th>Cetak</th><th>Aksi</th></tr></thead><tbody>' +
+          sjs.map(function (r) {
+            return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor_sj) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.penerima) + '</td><td>' + badgeStatus(r.status) + '</td><td>' + (r.cetak_count || 0) + 'x</td>' +
+              '<td><button class="btn btn-secondary btn-sm" data-cetak="' + esc(r.id) + '">' + window.svgIcon('print') + ' Cetak Resi 58mm</button></td></tr>';
+          }).join('') +
+          '  </tbody></table></div>' +
+          '</div>';
+
+        ctx.on('click', '#sj-new', function () {
+          window.showModal('Buat Batch Surat Jalan',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Tanggal</label><input id="sj-tgl" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+            '  <div class="field"><label>Penerima</label><input id="sj-pen" class="input" placeholder="Cabang / Mitra Penerima"></div>' +
+            '  <div class="field form-full"><label>Alamat Pengiriman</label><input id="sj-alm" class="input" placeholder="Alamat lengkap"></div>' +
+            '  <div class="field form-full"><label>Pilih Barang (Multi-Select dari Tracking Barang)</label>' +
+            '    <div style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:10px">' +
+            brgs.map(function (b) {
+              return '<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)">' +
+                '<span><input type="checkbox" class="sj-chk" value="' + esc(b.id) + '"> <strong>' + esc(b.kode_barang) + '</strong> — ' + esc(b.deskripsi) + ' (Stok: ' + b.qty_stock + ')</span>' +
+                '<input type="number" class="input sj-qty" data-for="' + esc(b.id) + '" value="1" min="1" max="' + b.qty_stock + '" style="width:76px;min-height:32px">' +
+                '</label>';
+            }).join('') +
+            '    </div>' +
+            '  </div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-primary" id="sj-save">Terbitkan SJ Batch</button></div>', true
+          );
+          document.getElementById('sj-save').onclick = function () {
+            var items = [];
+            document.querySelectorAll('.sj-chk:checked').forEach(function (chk) {
+              var id = chk.value;
+              var br = brgs.find(function (x) { return x.id === id; });
+              var qty = Number(document.querySelector('.sj-qty[data-for="' + id + '"]').value || 1);
+              items.push({ id: id, kode_barang: br.kode_barang, deskripsi: br.deskripsi, satuan: br.satuan, qty: qty });
+            });
+            window.T('suratJalan.createBatch', {
+              tanggal: document.getElementById('sj-tgl').value,
+              penerima: document.getElementById('sj-pen').value,
+              alamat: document.getElementById('sj-alm').value,
+              items: items
+            }).then(function (created) {
+              window.closeModal(); window.toast('Batch SJ Terbit: ' + created.nomor_sj, 'ok'); R.muatUlang(true);
+            });
+          };
+        });
+
+        ctx.on('click', '[data-cetak]', function (e, el) {
+          var sj = sjs.find(function (x) { return x.id === el.getAttribute('data-cetak'); });
+          if (!sj) return;
+          window.T('suratJalan.cetak', { id: sj.id }).catch(function () {});
+          var items = []; try { items = JSON.parse(sj.items_json || '[]'); } catch (ex) {}
+          window.StrukPrinter.bukaPreview({
+            TOKO_NAMA: 'e-SURAT UMKM BNI', TOKO_ALAMAT: 'Jakarta Pusat',
+            NOTA: sj.nomor_sj, TANGGAL: sj.tanggal, PELANGGAN: sj.penerima,
+            STATUS: sj.status, URL_VERIFIKASI: 'https://esurat-bni.vercel.app/#verify=' + sj.nomor_sj,
+            ITEM: items.map(function (i) { return { NAMA: i.deskripsi, QTY: i.qty, SATUAN: i.satuan || 'pcs', SUB: '' }; })
+          }, 58);
+        });
+      });
+    }
+  });
+
+  // 5-8. KONTRAK KELUAR, KONTRAK MASUK, E-FAKTUR, ARSIP PENTING
+  function daftarCrudSederhana(id, judul, listAct, saveAct, cols, fields, rowMapper) {
+    R.daftar(id, {
+      judul: judul,
+      muat: function () { return [[listAct, {}]]; },
+      render: function (ctx) {
+        return window.Q(listAct, {}).then(function (rows) {
+          if (ctx.basi()) return;
+          ctx.el.innerHTML =
+            '<div class="glass-card">' +
+            '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">' +
+            '    <h2 style="margin:0;font-size:1rem">' + judul + '</h2>' +
+            '    <button class="btn btn-primary" data-add-crud="1">' + window.svgIcon('plus') + ' Tambah Data</button>' +
+            '  </div>' +
+            '  <div class="tbl-wrap"><table><thead><tr>' + cols.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '<th>Aksi</th></tr></thead><tbody>' +
+            (rows.map(function (r) {
+              return '<tr>' + rowMapper(r) + '<td><button class="btn btn-ghost btn-sm" data-edit-crud="' + esc(r.id) + '">' + window.svgIcon('edit') + ' Edit</button></td></tr>';
+            }).join('') || '<tr><td colspan="' + (cols.length + 1) + '" style="text-align:center;color:var(--text-muted)">Belum ada data.</td></tr>') +
+            '  </tbody></table></div>' +
+            '</div>';
+
+          function openForm(r) {
+            window.showModal((r.id ? 'Edit ' : 'Tambah ') + judul,
+              '<div class="form-grid">' +
+              fields.map(function (f) {
+                return '<div class="field ' + (f.full ? 'form-full' : '') + '"><label>' + f.label + '</label>' +
+                  '<input id="cf-' + f.key + '" type="' + (f.type || 'text') + '" class="input" value="' + esc(r[f.key] || f.def || '') + '"></div>';
+              }).join('') +
+              '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-primary" id="cf-save">Simpan</button></div>'
+            );
+            document.getElementById('cf-save').onclick = function () {
+              var pay = { id: r.id || '' };
+              fields.forEach(function (f) { pay[f.key] = document.getElementById('cf-' + f.key).value; });
+              window.T(saveAct, pay).then(function () { window.closeModal(); window.toast('Tersimpan!', 'ok'); R.muatUlang(true); });
+            };
+          }
+          ctx.on('click', '[data-add-crud]', function () { openForm({}); });
+          ctx.on('click', '[data-edit-crud]', function (e, el) {
+            var r = rows.find(function (x) { return x.id === el.getAttribute('data-edit-crud'); });
+            if (r) openForm(r);
+          });
+        });
+      }
+    });
+  }
+
+  daftarCrudSederhana('kontrak-keluar', 'Kontrak Keluar', 'kontrakKeluar.list', 'kontrakKeluar.save',
+    ['Nomor', 'Vendor', 'Perihal', 'Nilai', 'Berakhir', 'Status'],
+    [
+      { key: 'vendor', label: 'Nama Vendor' },
+      { key: 'nilai', label: 'Nilai Kontrak (Rp)', type: 'number' },
+      { key: 'perihal', label: 'Perihal Kontrak', full: true },
+      { key: 'tanggal_mulai', label: 'Tanggal Mulai', type: 'date' },
+      { key: 'tanggal_akhir', label: 'Tanggal Akhir', type: 'date' }
+    ],
+    function (r) { return '<td><strong>' + esc(r.nomor) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + esc(r.perihal) + '</td><td>' + rp(r.nilai) + '</td><td>' + esc(r.tanggal_akhir) + '</td><td>' + badgeStatus(r.status) + '</td>'; }
+  );
+
+  daftarCrudSederhana('kontrak-masuk', 'Kontrak Masuk', 'kontrakMasuk.list', 'kontrakMasuk.save',
+    ['Nomor Eksternal', 'Vendor', 'Perihal', 'Nilai', 'Berakhir', 'Status'],
+    [
+      { key: 'nomor_eksternal', label: 'Nomor Eksternal (Editable)' },
+      { key: 'vendor', label: 'Pihak Pengirim Kontrak' },
+      { key: 'perihal', label: 'Perihal Kontrak', full: true },
+      { key: 'nilai', label: 'Nilai (Rp)', type: 'number' },
+      { key: 'tanggal_akhir', label: 'Tanggal Akhir', type: 'date' }
+    ],
+    function (r) { return '<td><strong style="font-family:monospace">' + esc(r.nomor_eksternal) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + esc(r.perihal) + '</td><td>' + rp(r.nilai) + '</td><td>' + esc(r.tanggal_akhir) + '</td><td>' + badgeStatus(r.status) + '</td>'; }
+  );
+
+  daftarCrudSederhana('e-faktur', 'E-Faktur (Coretax DJP)', 'efaktur.list', 'efaktur.save',
+    ['Nomor Faktur', 'Vendor', 'DPP', 'PPN 11%', 'Tanggal', 'Status Coretax'],
+    [
+      { key: 'nomor_faktur', label: 'Nomor Faktur (Coretax Editable)' },
+      { key: 'vendor', label: 'Vendor / Lawan Transaksi' },
+      { key: 'jumlah', label: 'DPP (Rp)', type: 'number' },
+      { key: 'tanggal_faktur', label: 'Tanggal Faktur', type: 'date' },
+      { key: 'status_coretax', label: 'Status Coretax (Normal/Pengganti)', def: 'Normal' },
+      { key: 'catatan', label: 'Catatan', full: true }
+    ],
+    function (r) { return '<td><strong style="font-family:monospace">' + esc(r.nomor_faktur) + '</strong></td><td>' + esc(r.vendor) + '</td><td>' + rp(r.jumlah) + '</td><td>' + rp(r.ppn) + '</td><td>' + esc(r.tanggal_faktur) + '</td><td>' + badgeStatus(r.status_coretax) + '</td>'; }
+  );
+
+  daftarCrudSederhana('arsip-penting', 'Arsip Penting & Legal', 'arsipPenting.list', 'arsipPenting.save',
+    ['Kode', 'Judul Dokumen', 'Kategori', 'Lokasi Fisik', 'Expired', 'Status'],
+    [
+      { key: 'judul', label: 'Judul Dokumen', full: true },
+      { key: 'kategori', label: 'Kategori', def: 'Legal' },
+      { key: 'lokasi_fisik', label: 'Lokasi Fisik' },
+      { key: 'expired_date', label: 'Tanggal Kedaluwarsa', type: 'date' }
+    ],
+    function (r) { return '<td><strong>' + esc(r.kode_arsip) + '</strong></td><td>' + esc(r.judul) + '</td><td>' + esc(r.kategori) + '</td><td>' + esc(r.lokasi_fisik) + '</td><td>' + esc(r.expired_date || '-') + '</td><td>' + badgeStatus(r.status) + '</td>'; }
+  );
+})();

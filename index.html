@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>e-SURAT UMKM / e-Arsip BNI — Sistem Manajemen Persuratan & Arsip Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=3.5.1">
+</head>
+<body>
+  <div id="muat-bar" aria-hidden="true"></div>
+  <div id="app-root"></div>
+  <div id="modal-root"></div>
+  <div id="toast-wrap" aria-live="polite"></div>
+
+  <!-- Pustaka Export Excel (SheetJS) & PDF (jsPDF) dimuat defer agar boot 0ms -->
+  <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <!-- Core Scripts (Urutan Wajib) -->
+  <script src="js/config.js?v=3.5.1"></script>
+  <script src="js/ikon.js?v=3.5.1"></script>
+  <script src="js/logika.js?v=3.5.1"></script>
+  <script src="js/api.js?v=3.5.1"></script>
+  <script src="js/router.js?v=3.5.1"></script>
+  <script src="js/struk-printer.js?v=3.5.1"></script>
+  <script src="js/pages-public.js?v=3.5.1"></script>
+  <script src="js/pages-surat.js?v=3.5.1"></script>
+  <script src="js/pages-ops.js?v=3.5.1"></script>
+  <script src="js/app.js?v=3.5.1"></script>
+</body>
+</html>
