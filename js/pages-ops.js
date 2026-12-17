@@ -535,6 +535,23 @@
           '    </div>' +
           '    <div id="mg-out" style="margin-top:10px;font-size:13px"></div>' +
           '  </div>' +
+          '  <div class="glass-card" style="border-color:rgba(239,68,68,0.4)">' +
+          '    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--error-strong)">Reset Aplikasi &amp; Hapus Data Per Modul (Khusus Super Admin)</h2>' +
+          '    <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">Gunakan untuk membersihkan data uji coba per modul sesuai menu sidebar, atau mereset seluruh data transaksi seperti baru (akun User &amp; Settings tetap aman).</p>' +
+          '    <div class="form-grid">' +
+          '      <div class="field"><label>Pilih Modul yang Akan Dihapus Datanya</label><select id="rst-mod" class="input">' +
+          ['Surat Masuk', 'Surat Keluar', 'Surat Jalan', 'Tracking Barang', 'Kontrak Keluar', 'Kontrak Masuk', 'E-Faktur', 'Arsip Penting', 'Archive Search', 'Verifikasi QR', 'Tagihan & Pembayaran', 'CRM & Notifikasi WA', 'History Log'].map(function (m) {
+            return '<option>' + m + '</option>';
+          }).join('') +
+          '      </select></div>' +
+          '      <div class="field" style="display:flex;align-items:flex-end"><button class="btn btn-danger" id="rst-mod-btn" style="width:100%">Hapus Data Modul Terpilih</button></div>' +
+          '    </div>' +
+          '    <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">' +
+          '    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
+          '      <span style="font-size:13px;color:var(--text-muted)">Reset seluruh data transaksi &amp; kembalikan counter nomor ke 000:</span>' +
+          '      <button class="btn btn-danger" id="rst-all-btn">Reset Aplikasi Seperti Baru</button>' +
+          '    </div>' +
+          '  </div>' +
           '</div>';
 
         ctx.on('click', '#st-save', function () {
@@ -564,6 +581,35 @@
         }
         ctx.on('click', '#mg-dry', function () { runMig(true); });
         ctx.on('click', '#mg-run', function () { runMig(false); });
+        ctx.on('click', '#rst-mod-btn', function () {
+          var mod = document.getElementById('rst-mod').value;
+          window.showModal('Konfirmasi Hapus Data Modul',
+            '<p style="margin:0 0 18px;color:var(--text-muted)">Seluruh data pada modul <strong>' + esc(mod) + '</strong> akan dikosongkan permanen. Lanjutkan?</p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-danger" id="cf-rst-mod">Ya, Hapus Data</button></div>'
+          );
+          document.getElementById('cf-rst-mod').onclick = function () {
+            window.closeModal();
+            window.T('system.clearModule', { moduleName: mod }).then(function () {
+              window.Data.hapusSemua();
+              window.toast('Data modul ' + mod + ' berhasil dikosongkan!', 'ok');
+              R.muatUlang(true);
+            }).catch(function (err) { window.toast(err.message, 'err'); });
+          };
+        });
+        ctx.on('click', '#rst-all-btn', function () {
+          window.showModal('Konfirmasi Reset Aplikasi Seperti Baru',
+            '<p style="margin:0 0 18px;color:var(--text-muted)"><strong>PERHATIAN:</strong> Seluruh data uji coba (Surat, Kontrak, SJ, E-Faktur, Barang, Tagihan, CRM, Log) akan dihapus dan counter nomor kembali ke 0. Akun User &amp; Settings tetap dipertahankan.</p>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-danger" id="cf-rst-all">Ya, Reset Semua</button></div>'
+          );
+          document.getElementById('cf-rst-all').onclick = function () {
+            window.closeModal();
+            window.T('system.resetAll', {}).then(function () {
+              window.Data.hapusSemua();
+              window.toast('Aplikasi berhasil direset seperti baru!', 'ok');
+              R.buka('dashboard');
+            }).catch(function (err) { window.toast(err.message, 'err'); });
+          };
+        });
       });
     }
   });

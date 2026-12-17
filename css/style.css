@@ -224,7 +224,7 @@ html.light .topbar { background: rgba(255, 255, 255, 0.85); }
 }
 .tb-search:focus { border-color: var(--accent); outline: none; }
 .isi-wrap { flex: 1; padding: 24px; max-width: 1600px; width: 100%; margin: 0 auto; }
-.isi-hal { animation: fadeSlide 0.18s ease-out; }
+.isi-hal { animation: fadeSlide 0.06s ease-out; }
 .isi-hal.memuat-ulang { opacity: 0.55; pointer-events: none; transition: opacity 0.15s; }
 @keyframes fadeSlide { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 

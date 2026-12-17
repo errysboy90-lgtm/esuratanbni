@@ -389,6 +389,24 @@
     if (a === 'rahasia.simpan') return { ok: true, data: { kunci: p.kunci, ada: true, samar: 'DEMO••••••XYZ' } };
     if (a === 'migrasi.jalankan') return { ok: true, data: { sheet: p.sheetName, dryRun: p.dryRun, totalSumber: 12, inserted: 12, skipped: 0 } };
     if (a === 'cache.clear') return { ok: true, data: { cleared: true } };
+    if (a === 'system.clearModule') {
+      var modMap = {
+        'Surat Masuk': ['SuratMasuk'], 'Surat Keluar': ['SuratKeluar'], 'Surat Jalan': ['SuratJalan'],
+        'Tracking Barang': ['TrackingBarang'], 'Kontrak Keluar': ['KontrakKeluar'], 'Kontrak Masuk': ['KontrakMasuk'],
+        'E-Faktur': ['EFaktur'], 'Arsip Penting': ['ArsipPenting'], 'Archive Search': ['Archive'],
+        'Tagihan & Pembayaran': ['Tagihan', 'Pembayaran', 'PotonganTagihan'],
+        'CRM & Notifikasi WA': ['CRM_Kontak', 'AntrianNotif'], 'History Log': ['HistoryLog']
+      };
+      (modMap[p.moduleName] || []).forEach(function (k) { db[k] = []; });
+      save(db); return { ok: true, data: { moduleName: p.moduleName } };
+    }
+    if (a === 'system.resetAll') {
+      ['SuratMasuk', 'SuratKeluar', 'SuratJalan', 'TrackingBarang', 'KontrakKeluar', 'KontrakMasuk',
+       'EFaktur', 'ArsipPenting', 'Archive', 'HistoryLog', 'DE_Dokumen', 'Tagihan', 'Pembayaran',
+       'PotonganTagihan', 'CRM_Kontak', 'AntrianNotif'].forEach(function (k) { db[k] = []; });
+      if (db.Settings[0]) { db.Settings[0].counter_global_sk = 0; db.Settings[0].counter_ba_retro = 0; db.Settings[0].counter_sj_batch = 0; }
+      save(db); return { ok: true, data: { reset: true } };
+    }
 
     return { ok: true, data: [] };
   }

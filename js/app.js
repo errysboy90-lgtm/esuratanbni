@@ -186,13 +186,14 @@
       });
 
       window.Router.pasangPrefetch();
-      // Idle prefetch 4 menu teratas
-      window.Data.prefetch([
-        ['suratMasuk.list', {}],
-        ['suratKeluar.list', {}],
-        ['suratJalan.list', {}],
-        ['radar.list', {}]
-      ]);
+      // Prefetch semua modul sesuai peran user agar perpindahan antar modul instan (0ms)
+      var allRoleCalls = [];
+      window.Router.MENU_DEF.forEach(function (m) {
+        if (!m.id || (m.roles && m.roles.indexOf(me.role) === -1)) return;
+        var h = window.Router.getHalaman(m.id);
+        if (h && h.muat) allRoleCalls = allRoleCalls.concat(h.muat());
+      });
+      if (allRoleCalls.length) window.Data.prefetch(allRoleCalls);
     },
     renderAuthOrPublic: function () {
       if (window.Sesi.token && window.Sesi.me) {

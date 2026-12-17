@@ -64,8 +64,10 @@
       var role = (window.Sesi.me && window.Sesi.me.role) || 'Staf Administrasi';
       var menuItem = MENU_DEF.filter(function (m) { return m.id === id; })[0];
       if (menuItem && menuItem.roles && menuItem.roles.indexOf(role) === -1) {
+        window.toast && window.toast('Akses ditolak: menu ini khusus Super Admin.', 'err');
         id = 'dashboard';
         aktifId = 'dashboard';
+        window.location.hash = '#/dashboard';
       }
 
       // Highlight menu aktif seketika (0ms)
