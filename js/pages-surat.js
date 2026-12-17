@@ -99,7 +99,7 @@
           '</div>' +
           '<section class="kpi-grid">' +
           '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Terbit Surat Keluar</div><div class="kpi-val">' + (k.suratKeluar || 0) + '</div></div><div class="kpi-ico">' + window.svgIcon('send') + '</div></div><div class="kpi-foot"><span>Siap diterbitkan</span><a href="#/surat-keluar" class="pill-link">Terbitkan &rarr;</a></div></div>' +
-          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Surat Jalan Batch</div><div class="kpi-val">' + (k.suratJalan || 0) + '</div></div><div class="kpi-ico">' + window.svgIcon('truck') + '</div></div><div class="kpi-foot"><span>Kontrak: <strong>' + (k.kontrakAktif || 0) + '</strong></span><a href="#/surat-jalan" class="pill-link">Buat Batch &rarr;</a></div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Surat Jalan Batch</div><div class="kpi-val">' + (k.suratJalan || 0) + '</div></div><div class="kpi-ico">' + window.svgIcon('truck') + '</div></div><div class="kpi-foot"><span>Surat Jalan: <strong>' + (k.suratJalan || 0) + '</strong></span><a href="#/surat-jalan" class="pill-link">Buat Batch &rarr;</a></div></div>' +
           '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Total Surat Masuk</div><div class="kpi-val">' + (k.suratMasuk || 0) + '</div></div><div class="kpi-ico">' + window.svgIcon('inbox') + '</div></div><div class="kpi-foot" style="justify-content:flex-start;gap:6px"><span style="color:var(--accent-dim);display:inline-flex">' + window.svgIcon('trendUp') + '</span><span style="color:var(--accent-dim);font-weight:600">+8.4%</span><span style="color:var(--text-muted)">from last month</span></div></div>' +
           '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl">Radar Tenggat</div><div class="kpi-val">' + (d.radarTop10 ? d.radarTop10.length : 0) + '</div></div><div class="kpi-ico warn">' + window.svgIcon('radar') + '</div></div><div class="kpi-foot"><span><strong style="color:var(--error-strong)">' + (k.expiredCount || 0) + ' Expired</strong>, <strong style="color:var(--tertiary)">' + (k.warningCount || 0) + ' Segera</strong></span></div></div>' +
           '</section>' +
@@ -286,6 +286,7 @@
                 '<button class="btn btn-secondary btn-sm" data-view-sk="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
                 '<button class="btn btn-ghost btn-sm" data-qr="' + esc(r.id) + '" title="Preview QR">' + window.svgIcon('qr') + '</button>' +
                 (r.status === 'Draf' ? '<button class="btn btn-primary btn-sm" data-app="' + esc(r.id) + '" title="Approve">' + window.svgIcon('check') + '</button>' : '') +
+                (r.status !== 'Dibatalkan' ? '<button class="btn btn-ghost btn-sm" data-cancel-sk="' + esc(r.id) + '" title="Batalkan Nomor" style="color:var(--warning)">' + window.svgIcon('ban') + '</button>' : '') +
                 '<button class="btn btn-ghost btn-sm" data-edit-sk="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button>' +
                 '<button class="btn btn-danger btn-sm" data-del-sk="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button>' +
                 '</div></td></tr>';
@@ -317,6 +318,21 @@
             modalHapus('Surat Keluar ' + id, function () {
               window.T('suratKeluar.delete', { id: id }).then(function () { window.toast('Surat Keluar dihapus', 'ok'); R.muatUlang(true); });
             });
+          });
+          ctx.on('click', '[data-cancel-sk]', function (e, el) {
+            var id = el.getAttribute('data-cancel-sk');
+            var r = rows.find(function (x) { return x.id === id; });
+            window.showModal('Batalkan Nomor Surat',
+              '<p style="margin:0 0 18px;color:var(--text-muted)">Batalkan nomor <strong>' + esc(r ? r.nomor : id) + '</strong>? Nomor akan ditandai <strong>Dibatalkan</strong> dan tidak dapat digunakan kembali.</p>' +
+              '<div style="display:flex;justify-content:flex-end;gap:10px"><button class="btn btn-ghost" onclick="closeModal()">Tutup</button><button class="btn btn-danger" id="cf-cancel-sk">Ya, Batalkan</button></div>'
+            );
+            setTimeout(function () {
+              var b = document.getElementById('cf-cancel-sk');
+              if (b) b.onclick = function () {
+                window.closeModal();
+                window.T('suratKeluar.cancel', { id: id }).then(function () { window.toast('Nomor surat dibatalkan', 'ok'); R.muatUlang(true); });
+              };
+            }, 30);
           });
           ctx.on('click', '[data-app]', function (e, el) {
             window.T('suratKeluar.approve', { id: el.getAttribute('data-app') }).then(function () {
@@ -504,7 +520,11 @@
           '  <div class="tbl-wrap"><table><thead><tr><th>Nomor SJ</th><th>Tanggal</th><th>Penerima</th><th>Status</th><th>Cetak</th><th>Aksi</th></tr></thead><tbody>' +
           sjs.map(function (r) {
             return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor_sj) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.penerima) + '</td><td>' + badgeStatus(r.status) + '</td><td>' + (r.cetak_count || 0) + 'x</td>' +
-              '<td><button class="btn btn-secondary btn-sm" data-cetak="' + esc(r.id) + '">' + window.svgIcon('print') + ' Cetak Resi 58mm</button></td></tr>';
+              '<td><div style="display:flex;gap:6px">' +
+              '<button class="btn btn-secondary btn-sm" data-view-sj="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
+              '<button class="btn btn-ghost btn-sm" data-cetak="' + esc(r.id) + '" title="Cetak Resi 58mm">' + window.svgIcon('print') + '</button>' +
+              '<button class="btn btn-danger btn-sm" data-del-sj="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button>' +
+              '</div></td></tr>';
           }).join('') +
           '  </tbody></table></div>' +
           '</div>';
@@ -604,6 +624,30 @@
               window.closeModal(); window.toast('Batch SJ Terbit: ' + created.nomor_sj, 'ok'); R.muatUlang(true);
             });
           };
+        });
+
+        ctx.on('click', '[data-view-sj]', function (e, el) {
+          var sj = sjs.find(function (x) { return x.id === el.getAttribute('data-view-sj'); });
+          if (!sj) return;
+          var items = []; try { items = JSON.parse(sj.items_json || '[]'); } catch (ex) {}
+          window.showModal('Detail Surat Jalan: ' + sj.nomor_sj,
+            '<div style="display:grid;gap:10px;font-size:13.5px">' +
+            '  <div><span style="color:var(--text-muted)">Nomor SJ:</span> <strong style="font-family:monospace">' + esc(sj.nomor_sj) + '</strong> · ' + badgeStatus(sj.status) + '</div>' +
+            '  <div><span style="color:var(--text-muted)">Tanggal &amp; Penerima:</span><br><strong>' + esc(sj.tanggal) + ' — ' + esc(sj.penerima) + '</strong></div>' +
+            '  <div><span style="color:var(--text-muted)">Alamat:</span><br>' + esc(sj.alamat || '-') + '</div>' +
+            '  <div><span style="color:var(--text-muted)">Supir / Kendaraan:</span> ' + esc(sj.supir || '-') + ' / ' + esc(sj.kendaraan || '-') + '</div>' +
+            '  <div class="tbl-wrap"><table><thead><tr><th>Kode</th><th>Barang</th><th>Qty</th></tr></thead><tbody>' +
+            items.map(function (it) { return '<tr><td>' + esc(it.kode_barang) + '</td><td>' + esc(it.deskripsi) + '</td><td><strong>' + it.qty + '</strong> ' + esc(it.satuan || '') + '</td></tr>'; }).join('') +
+            '  </tbody></table></div>' +
+            '</div>'
+          );
+        });
+
+        ctx.on('click', '[data-del-sj]', function (e, el) {
+          var id = el.getAttribute('data-del-sj');
+          modalHapus('Surat Jalan ' + id, function () {
+            window.T('suratJalan.delete', { id: id }).then(function () { window.toast('Surat Jalan dihapus', 'ok'); R.muatUlang(true); });
+          });
         });
 
         ctx.on('click', '[data-cetak]', function (e, el) {

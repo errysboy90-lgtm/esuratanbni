@@ -216,6 +216,13 @@
       if (arc2) arc2.status = 'Aktif';
       save(db); return { ok: true, data: sk2 };
     }
+    if (a === 'suratKeluar.cancel') {
+      var skc = db.SuratKeluar.find(function (x) { return x.id === p.id; });
+      if (skc) skc.status = 'Dibatalkan';
+      var arcc = db.Archive.find(function (x) { return x.id === p.id; });
+      if (arcc) arcc.status = 'Dibatalkan';
+      save(db); return { ok: true, data: skc };
+    }
     if (a === 'suratKeluar.delete') { db.SuratKeluar = db.SuratKeluar.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
 
     if (a === 'barang.list') return { ok: true, data: db.TrackingBarang };
@@ -243,6 +250,7 @@
       if (sj) { sj.cetak_count = Number(sj.cetak_count || 0) + 1; sj.status = 'Dikirim'; }
       save(db); return { ok: true, data: sj };
     }
+    if (a === 'suratJalan.delete') { db.SuratJalan = db.SuratJalan.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
 
     if (a === 'kontrakKeluar.list') return { ok: true, data: db.KontrakKeluar.slice().reverse() };
     if (a === 'kontrakKeluar.save') {
@@ -361,8 +369,9 @@
     if (a === 'history.list') return { ok: true, data: db.HistoryLog.slice().reverse() };
     if (a === 'users.list') return { ok: true, data: db.Users };
     if (a === 'users.save') {
-      if (p.id) { var u = db.Users.find(function (x) { return x.id === p.id; }); if (u) Object.assign(u, p); }
-      else db.Users.push(Object.assign({ id: uid('USR'), aktif: 'YA', created_at: new Date().toISOString().slice(0, 10) }, p));
+      var unm = p.username || (p.email ? p.email.split('@')[0] : 'user');
+      if (p.id) { var u = db.Users.find(function (x) { return x.id === p.id; }); if (u) Object.assign(u, p, { username: unm }); }
+      else db.Users.push(Object.assign({ id: uid('USR'), username: unm, aktif: 'YA', created_at: new Date().toISOString().slice(0, 10) }, p));
       save(db); return { ok: true, data: p };
     }
     if (a === 'users.delete') { db.Users = db.Users.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
