@@ -484,9 +484,10 @@
           '      <button class="btn btn-primary btn-sm" id="tgh-add">+ Terbitkan Tagihan</button>' +
           '    </div>' +
           '  </div>' +
-          '  <div class="tbl-wrap"><table><thead><tr><th></th><th>ID</th><th>Pelanggan</th><th>Tagihan</th><th>Nominal</th><th>Status</th></tr></thead><tbody>' +
+          '  <div class="tbl-wrap"><table><thead><tr><th style="width:36px"><input type="checkbox" id="tgh-chk-all" title="Pilih Semua"></th><th>ID</th><th>Pelanggan</th><th>Tagihan</th><th>Nominal</th><th>Status</th></tr></thead><tbody>' +
           list.map(function (t) {
-            return '<tr><td>' + (t.Status === 'Belum Bayar' ? '<input type="checkbox" class="tgh-chk" value="' + esc(t.TagihanID) + '">' : '') + '</td>' +
+            var belum = String(t.Status || '').trim().toLowerCase() === 'belum bayar';
+            return '<tr><td>' + (belum ? '<input type="checkbox" class="tgh-chk" value="' + esc(t.TagihanID) + '">' : '') + '</td>' +
               '<td><strong>' + esc(t.TagihanID) + '</strong></td><td>' + esc(t.SubjekNama) + '</td><td>' + esc(t.NamaTagihan) + (t.file_path ? ' <a href="' + esc(t.file_path) + '" target="_blank" style="color:var(--accent);font-size:12px;text-decoration:underline">[Berkas]</a>' : '') + '</td><td><strong>' + rp(t.Jumlah) + '</strong></td><td><span class="badge ' + (t.Status === 'Lunas' ? 'badge-ok' : 'badge-warn') + '">' + esc(t.Status) + '</span></td></tr>';
           }).join('') +
           '  </tbody></table></div>' +
@@ -543,13 +544,38 @@
           };
         });
 
+        ctx.on('change', '#tgh-chk-all', function (e, el) {
+          ctx.el.querySelectorAll('.tgh-chk').forEach(function (c) { c.checked = el.checked; });
+        });
+
         ctx.on('click', '#tgh-bayar', function () {
           var ids = [];
           document.querySelectorAll('.tgh-chk:checked').forEach(function (c) { ids.push(c.value); });
           if (!ids.length) return window.toast('Centang minimal 1 tagihan Belum Bayar.', 'err');
-          window.T('billing.submitProof', { tagihanIds: ids, Metode: 'Transfer Bank BNI' }).then(function () {
-            window.toast('Bukti pembayaran diajukan ke antrean verifikasi!', 'ok'); R.muatUlang(true);
-          });
+          window.showModal('Pilih Opsi Pembayaran (' + ids.length + ' Tagihan)',
+            '<div class="form-grid">' +
+            '  <div class="field"><label>Metode Pembayaran</label><select id="pby-metode" class="input">' +
+            '    <option>Transfer Bank BNI</option><option>Transfer Bank BRI</option><option>Transfer Bank Mandiri</option><option>Transfer Bank BCA</option><option>QRIS</option><option>Tunai / Cash</option>' +
+            '  </select></div>' +
+            '  <div class="field"><label>No. Referensi / Berita Transfer</label><input id="pby-ref" class="input" placeholder="Opsional"></div>' +
+            '  <div class="field form-full"><label>Upload Bukti Pembayaran (Opsional)</label><input id="pby-file" type="file" accept=".pdf,image/*" class="input"></div>' +
+            '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="pby-go">Ajukan Pembayaran</button></div>'
+          );
+          document.getElementById('pby-go').onclick = async function () {
+            try {
+              var f = document.getElementById('pby-file').files[0];
+              var fUrl = f ? await window.uploadFileChunked(f, 'FOLDER_BUKTI_BAYAR') : '';
+              await window.T('billing.submitProof', {
+                tagihanIds: ids,
+                Metode: document.getElementById('pby-metode').value,
+                NoReferensi: document.getElementById('pby-ref').value || '-',
+                BuktiID: fUrl
+              });
+              window.closeModal();
+              window.toast('Bukti pembayaran diajukan ke antrean verifikasi!', 'ok');
+              R.muatUlang(true);
+            } catch (err) { window.toast('Gagal mengajukan pembayaran: ' + (err.message || err), 'err'); }
+          };
         });
 
         ctx.on('click', '[data-ver-pay]', function (e, el) {
