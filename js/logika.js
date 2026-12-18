@@ -35,7 +35,7 @@
         { id: 'BRG-003', kode_barang: 'MAP-BNI-01', deskripsi: 'Map Ordner Arsip BNI', satuan: 'Box', qty_stock: 120, qty_reserved: 0, qty_shipped: 30, lokasi_gudang: 'Rak C-02' }
       ],
       SuratJalan: [
-        { id: 'SJ-001', nomor_sj: 'SJ-20261214-001', tanggal: '2026-12-14', items_json: JSON.stringify([{ id: 'BRG-001', kode_barang: 'KRT-A4-80', deskripsi: 'Kertas HVS A4 80gr (Rim)', qty: 20, satuan: 'Rim' }]), penerima: 'Cabang BNI Sudirman', alamat: 'Jl. Sudirman No. 12', supir: 'Joko', kendaraan: 'B 9123 XYZ', status: 'Dikirim', cetak_count: 1 }
+        { id: 'SJ-001', nomor_sj: '001/SJ/UMKM-BNI/XII/2026', tanggal: '2026-12-14', items_json: JSON.stringify([{ id: 'BRG-001', kode_barang: 'KRT-A4-80', deskripsi: 'Kertas HVS A4 80gr (Rim)', qty: 20, satuan: 'Rim' }]), penerima: 'Cabang BNI Sudirman', alamat: 'Jl. Sudirman No. 12', supir: 'Joko', kendaraan: 'B 9123 XYZ', status: 'Dikirim', cetak_count: 1 }
       ],
       KontrakKeluar: [
         { id: 'KK-001', nomor: 'KTR-OUT-001/2026', vendor: 'PT Mitra Teknologi', perihal: 'Pengadaan Server & Cloud Backup', nilai: 125000000, tanggal_mulai: '2026-01-01', tanggal_akhir: '2026-12-25', status: 'Aktif', file_path: '' }

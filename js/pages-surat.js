@@ -348,15 +348,39 @@
           ctx.on('click', '[data-qr]', function (e, el) {
             var r = rows.find(function (x) { return x.id === el.getAttribute('data-qr'); });
             if (!r) return;
-            window.showModal('Detail & QR Verifikasi HMAC-SHA256',
-              '<div style="display:grid;gap:10px">' +
-              '  <div><strong>Nomor:</strong> <span style="font-family:monospace">' + esc(r.nomor) + '</span></div>' +
-              '  <div><strong>Perihal:</strong> ' + esc(r.perihal) + '</div>' +
-              '  <div><strong>Status:</strong> ' + badgeStatus(r.status) + '</div>' +
-              '  <div class="field"><label>Payload QR Code (ISO/IEC 18004)</label><textarea class="input" readonly rows="3">' + esc(r.qr_code_data) + '</textarea></div>' +
-              '  <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="copyText(\'' + esc(r.qr_code_data) + '\')">Salin Payload QR</button></div>' +
+            var payload = r.qr_code_data || r.nomor || '';
+            var parts = String(payload).split('|');
+            var kodeVerif = String(parts.length > 1 ? parts[parts.length - 1] : (r.id || '')).slice(0, 10).toUpperCase();
+            var qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=' + encodeURIComponent(payload);
+            window.showModal('QR Code Verifikasi Surat',
+              '<div style="display:grid;gap:14px;justify-items:start">' +
+              '  <div style="background:#fff;padding:12px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.25)">' +
+              '    <img src="' + qrImgUrl + '" alt="QR Code Verifikasi" width="180" height="180" style="display:block;border-radius:4px">' +
+              '  </div>' +
+              '  <div style="display:grid;gap:4px">' +
+              '    <div style="font-family:monospace;font-weight:700;font-size:15px;color:var(--text)">' + esc(r.nomor) + '</div>' +
+              '    <div style="font-size:13px;color:var(--text-muted)">Kode Verifikasi: <strong style="font-family:monospace;color:var(--text)">' + esc(kodeVerif) + '</strong></div>' +
+              '  </div>' +
+              '  <div class="field" style="width:100%"><label>Payload QR Code (ISO/IEC 18004)</label><textarea class="input" readonly rows="2" style="font-family:monospace;font-size:12px">' + esc(payload) + '</textarea></div>' +
+              '  <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+              '    <button class="btn btn-primary" id="qr-uji-publik">Uji Halaman Verifikasi Publik</button>' +
+              '    <button class="btn btn-ghost" onclick="copyText(\'' + esc(payload) + '\')">Salin Payload QR</button>' +
+              '  </div>' +
               '</div>'
             );
+            var btnUji = document.getElementById('qr-uji-publik');
+            if (btnUji) {
+              btnUji.onclick = function () {
+                window.closeModal();
+                location.hash = '#/verifikasi-qr';
+                setTimeout(function () {
+                  var inp = document.getElementById('iqr-in');
+                  var cek = document.getElementById('iqr-btn');
+                  if (inp) inp.value = payload;
+                  if (cek) cek.click();
+                }, 150);
+              };
+            }
           });
           ctx.on('click', '#sk-add', function () {
             window.showModal('Buat Dokumen Surat Keluar (Atomik)',
@@ -558,7 +582,7 @@
           '  </div>' +
           '  <div class="tbl-wrap"><table><thead><tr><th style="width:36px"><input type="checkbox" id="sj-chk-all" title="Pilih Semua"></th><th>Nomor SJ</th><th>Tanggal</th><th>Penerima</th><th>Status</th><th>Cetak</th><th>Aksi</th></tr></thead><tbody>' +
           sjs.map(function (r) {
-            return '<tr><td><input type="checkbox" class="sj-row-chk" value="' + esc(r.id) + '"></td><td><strong style="font-family:monospace">' + esc(r.nomor_sj) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.penerima) + '</td><td>' + badgeStatus(r.status) + '</td><td>' + (r.cetak_count || 0) + 'x</td>' +
+            return '<tr><td><input type="checkbox" class="sj-row-chk" value="' + esc(r.id) + '"></td><td><strong style="font-family:monospace;color:#7dd3fc;letter-spacing:0.02em">' + esc(r.nomor_sj) + '</strong></td><td>' + esc(r.tanggal) + '</td><td>' + esc(r.penerima) + '</td><td>' + badgeStatus(r.status) + '</td><td>' + (r.cetak_count || 0) + 'x</td>' +
               '<td><div style="display:flex;gap:6px">' +
               '<button class="btn btn-secondary btn-sm" data-view-sj="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
               '<button class="btn btn-ghost btn-sm" data-edit-sj="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button>' +
