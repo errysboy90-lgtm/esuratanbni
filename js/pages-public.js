@@ -144,6 +144,16 @@
       if (e.key === 'Enter') runPublicVerify();
     });
 
+    var params = new URLSearchParams(window.location.search || '');
+    var qVerify = params.get('verify');
+    if (qVerify) {
+      var pubIn = document.getElementById('pub-qr-input');
+      if (pubIn) pubIn.value = qVerify;
+      runPublicVerify();
+      var secVer = document.getElementById('verifikasi-qr');
+      if (secVer) setTimeout(function () { secVer.scrollIntoView({ behavior: 'smooth' }); }, 120);
+    }
+
     window.API.panggil('public.stats', {}, { diam: true }).then(function (st) {
       if (!st) return;
       var elNo = document.getElementById('lp-live-nomor');
@@ -159,6 +169,9 @@
 
   function runPublicVerify() {
     var val = (document.getElementById('pub-qr-input').value || '').trim();
+    if (val.indexOf('verify=') > -1) {
+      try { val = new URL(val, window.location.origin).searchParams.get('verify') || val; } catch (e) {}
+    }
     var box = document.getElementById('pub-qr-result');
     if (!val) {
       window.toast('Masukkan nomor surat atau data QR terlebih dahulu.', 'err');

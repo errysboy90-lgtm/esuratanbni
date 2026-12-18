@@ -207,6 +207,12 @@
       if (allRoleCalls.length) window.Data.prefetch(allRoleCalls);
     },
     renderAuthOrPublic: function () {
+      var vParam = new URLSearchParams(window.location.search || '').get('verify');
+      if (vParam) {
+        window.API.hangatkan('public');
+        window.renderLandingPage();
+        return;
+      }
       if (window.Sesi.token && window.Sesi.me) {
         // F5 tanpa menunggu (Turbo2 §4.3)
         if (window.Sesi.boot) {

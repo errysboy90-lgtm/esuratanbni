@@ -351,15 +351,18 @@
             var payload = r.qr_code_data || r.nomor || '';
             var parts = String(payload).split('|');
             var kodeVerif = String(parts.length > 1 ? parts[parts.length - 1] : (r.id || '')).slice(0, 10).toUpperCase();
+            var verifyUrl = window.location.origin + window.location.pathname + '?verify=' + encodeURIComponent(payload) + '#verifikasi-qr';
             window.showModal('QR Code Verifikasi Surat',
               '<div style="display:grid;gap:16px">' +
               '  <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">' +
-              '    <div style="background:#fff;padding:12px;border-radius:14px;width:204px;height:204px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,0.25)" id="qr-svg-box">' +
-              '      <span style="color:#475569;font-size:12px">Memuat QR...</span>' +
+              '    <div style="display:grid;gap:8px;justify-items:center;flex-shrink:0">' +
+              '      <div style="background:#fff;padding:12px;border-radius:14px;width:204px;height:204px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.25)" id="qr-svg-box">' +
+              '        <span style="color:#475569;font-size:12px">Memuat QR...</span>' +
+              '      </div>' +
+              '      <div style="font-size:13px;color:var(--text-muted);text-align:center">Kode Verifikasi: <strong style="font-family:monospace;color:var(--text)">' + esc(kodeVerif) + '</strong></div>' +
               '    </div>' +
               '    <div style="flex:1;min-width:220px;display:grid;gap:8px;font-size:13px">' +
               '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Nomor Surat</div><div style="font-family:monospace;font-weight:700;font-size:15px;color:#7dd3fc">' + esc(r.nomor) + '</div></div>' +
-              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Kode Verifikasi</div><div style="font-family:monospace;font-weight:700;color:var(--text)">' + esc(kodeVerif) + '</div></div>' +
               '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Jenis Surat</div><div>' + esc(r.jenis || r.kode_jenis || '-') + '</div></div>' +
               '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Tanggal Terbit</div><div>' + esc(r.tanggal_terbit || '-') + '</div></div>' +
               '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Tujuan / Mitra</div><div>' + esc(r.tujuan || '-') + '</div></div>' +
@@ -377,13 +380,13 @@
               if (!box) return;
               if (typeof window.qrcode === 'function') {
                 var qr = window.qrcode(0, 'M');
-                qr.addData(payload);
+                qr.addData(verifyUrl);
                 qr.make();
                 box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
                 var svg = box.querySelector('svg');
                 if (svg) { svg.setAttribute('width', '180'); svg.setAttribute('height', '180'); svg.style.display = 'block'; }
               } else {
-                box.innerHTML = '<img src="https://quickchart.io/qr?size=180&margin=1&text=' + encodeURIComponent(payload) + '" alt="QR Code Verifikasi" width="180" height="180" style="display:block">';
+                box.innerHTML = '<img src="https://quickchart.io/qr?size=180&margin=1&text=' + encodeURIComponent(verifyUrl) + '" alt="QR Code Verifikasi" width="180" height="180" style="display:block">';
               }
             }
             if (typeof window.qrcode === 'function') {
@@ -398,14 +401,7 @@
             var btnUji = document.getElementById('qr-uji-publik');
             if (btnUji) {
               btnUji.onclick = function () {
-                window.closeModal();
-                location.hash = '#/verifikasi-qr';
-                setTimeout(function () {
-                  var inp = document.getElementById('iqr-in');
-                  var cek = document.getElementById('iqr-btn');
-                  if (inp) inp.value = payload;
-                  if (cek) cek.click();
-                }, 150);
+                window.open(verifyUrl, '_blank');
               };
             }
           });
