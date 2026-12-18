@@ -582,14 +582,12 @@
         ctx.el.innerHTML =
           '<div style="display:grid;gap:18px">' +
           '  <div class="glass-card">' +
-          '    <h2 style="margin:0 0 14px;font-size:1.05rem">Profil Organisasi, Email Notifikasi &amp; Penyimpanan Google Drive</h2>' +
+          '    <h2 style="margin:0 0 14px;font-size:1.05rem">Profil Organisasi &amp; Kop Surat</h2>' +
           '    <div class="form-grid">' +
           '      <div class="field"><label>Nama Organisasi / Perusahaan</label><input id="st-org" class="input" value="' + esc(s.org_name || '') + '"></div>' +
           '      <div class="field"><label>Kode Surat (Contoh: UMKM-BNI)</label><input id="st-kd" class="input" value="' + esc(s.org_code || '') + '"></div>' +
           '      <div class="field form-full"><label>Alamat Lengkap</label><input id="st-alm" class="input" value="' + esc(s.org_address || '') + '"></div>' +
-          '      <div class="field"><label>No. Telepon Perusahaan</label><input id="st-phone" class="input" value="' + esc(s.org_phone || '') + '" placeholder="(021) 5728888"></div>' +
-          '      <div class="field"><label>Email Akun Notifikasi</label><input id="st-notif-email" type="email" class="input" value="' + esc(s.notif_email_account || '') + '" placeholder="notifikasi@umkm-bni.id"></div>' +
-          '      <div class="field form-full"><label>ID / URL Folder Google Drive Penyimpanan</label><input id="st-drive-id" class="input" value="' + esc(s.root_folder_id || '') + '" placeholder="Tempel ID atau URL folder Google Drive"></div>' +
+          '      <div class="field form-full"><label>No. Telepon Perusahaan</label><input id="st-phone" class="input" value="' + esc(s.org_phone || '') + '" placeholder="(021) 5728888"></div>' +
           '      <div class="field form-full"><label>Logo Perusahaan (Otomatis Tampil di Semua Berkas Cetak / Kop Surat)</label>' +
           '        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">' +
           (s.org_logo ? '<img src="' + esc(s.org_logo) + '" alt="Logo Perusahaan" style="height:56px;max-width:120px;object-fit:contain;background:#fff;padding:4px;border-radius:8px;border:1px solid var(--border)">' : '') +
@@ -601,6 +599,18 @@
           '      <button class="btn btn-primary" id="st-save">Simpan Pengaturan</button>' +
           '      <button class="btn btn-ghost" id="st-clear-cache">Bersihkan Cache Server</button>' +
           '    </div>' +
+          '  </div>' +
+          '  <div class="glass-card">' +
+          '    <h2 style="margin:0 0 6px;font-size:1.05rem">Penyimpanan Email &amp; Google Drive</h2>' +
+          '    <p style="margin:0 0 14px;font-size:13px;color:var(--text-muted)">Atur akun email notifikasi &amp; ID folder Google Drive tempat menyimpan seluruh berkas upload dan ekspor.</p>' +
+          '    <div class="form-grid">' +
+          '      <div class="field form-full"><label>Email Penyimpanan / Notifikasi</label><input id="st-notif-email" type="email" class="input" value="' + esc(s.notif_email_account || '') + '" placeholder="admin@perusahaan.com"></div>' +
+          '      <div class="field form-full"><label>ID Folder Root Google Drive</label><input id="st-drive-id" class="input" value="' + esc(s.root_folder_id || '') + '" placeholder="Tempel ID atau URL folder Root Google Drive"></div>' +
+          '      <div class="field"><label>ID Folder Uploads</label><input id="st-uploads-id" class="input" value="' + esc(s.uploads_folder_id || '') + '" placeholder="ID folder Uploads"></div>' +
+          '      <div class="field"><label>ID Folder Exports</label><input id="st-exports-id" class="input" value="' + esc(s.exports_folder_id || '') + '" placeholder="ID folder Exports"></div>' +
+          '    </div>' +
+          '    <p style="margin:12px 0 14px;font-size:12.5px;color:var(--text-muted)">Database Sheets ID: <span style="font-family:monospace;color:var(--text)">' + esc(s.spreadsheet_id || '-') + '</span></p>' +
+          '    <button class="btn btn-primary" id="st-save-storage">Simpan Pengaturan Penyimpanan</button>' +
           '  </div>' +
           '  <div class="glass-card">' +
           '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
@@ -667,19 +677,32 @@
             var saved = await window.T('settings.save', {
               org_name: document.getElementById('st-org').value, org_code: document.getElementById('st-kd').value,
               org_address: document.getElementById('st-alm').value, org_phone: document.getElementById('st-phone').value,
-              notif_email_account: document.getElementById('st-notif-email').value,
-              root_folder_id: document.getElementById('st-drive-id').value,
               org_logo: logoUrl
             });
             if (window.Sesi.boot && window.Sesi.boot.branding) {
               Object.assign(window.Sesi.boot.branding, {
                 orgName: saved.org_name, orgCode: saved.org_code, orgAddress: saved.org_address,
-                orgPhone: saved.org_phone, orgEmail: saved.notif_email_account, orgLogo: saved.org_logo || logoUrl
+                orgPhone: saved.org_phone, orgLogo: saved.org_logo || logoUrl
               });
               window.Sesi.simpanBoot(window.Sesi.boot);
             }
             window.toast('Pengaturan & logo perusahaan disimpan!', 'ok'); R.muatUlang(true);
           } catch (err) { window.toast('Gagal menyimpan: ' + (err.message || err), 'err'); }
+        });
+        ctx.on('click', '#st-save-storage', async function () {
+          try {
+            var saved = await window.T('settings.save', {
+              notif_email_account: document.getElementById('st-notif-email').value,
+              root_folder_id: document.getElementById('st-drive-id').value,
+              uploads_folder_id: document.getElementById('st-uploads-id').value,
+              exports_folder_id: document.getElementById('st-exports-id').value
+            });
+            if (window.Sesi.boot && window.Sesi.boot.branding) {
+              window.Sesi.boot.branding.orgEmail = saved.notif_email_account;
+              window.Sesi.simpanBoot(window.Sesi.boot);
+            }
+            window.toast('Pengaturan penyimpanan Email & Google Drive disimpan!', 'ok'); R.muatUlang(true);
+          } catch (err) { window.toast('Gagal menyimpan penyimpanan: ' + (err.message || err), 'err'); }
         });
         function openPejabatForm(p) {
           p = p || {};

@@ -417,8 +417,8 @@
       save(db); return { ok: true, data: p };
     }
     if (a === 'users.delete') { db.Users = db.Users.filter(function (x) { return x.id !== p.id; }); save(db); return { ok: true, data: { deleted: p.id } }; }
-    if (a === 'settings.get') return { ok: true, data: Object.assign({ notif_email_account: '', root_folder_id: '' }, db.Settings[0]) };
-    if (a === 'settings.save') { Object.assign(db.Settings[0], p); save(db); return { ok: true, data: db.Settings[0] }; }
+    if (a === 'settings.get') return { ok: true, data: Object.assign({ notif_email_account: '', root_folder_id: '', uploads_folder_id: '', exports_folder_id: '', spreadsheet_id: 'DEMO-SPREADSHEET-ID' }, db.Settings[0]) };
+    if (a === 'settings.save') { Object.assign(db.Settings[0], p); save(db); return { ok: true, data: Object.assign({ spreadsheet_id: 'DEMO-SPREADSHEET-ID' }, db.Settings[0]) }; }
     if (a === 'rahasia.get') return { ok: true, data: { FONNTE_TOKEN: { ada: false, samar: '' }, GOOGLE_CLIENT_ID: { ada: false, samar: '' } } };
     if (a === 'rahasia.simpan') return { ok: true, data: { kunci: p.kunci, ada: true, samar: 'DEMO••••••XYZ' } };
     if (a === 'migrasi.jalankan') return { ok: true, data: { sheet: p.sheetName, dryRun: p.dryRun, totalSumber: 12, inserted: 12, skipped: 0 } };
