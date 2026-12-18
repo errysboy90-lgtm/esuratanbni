@@ -514,48 +514,9 @@
             '  <div class="field"><label>Keterangan (Nomor Rekening)</label><input id="tg-rek" class="input" placeholder="Contoh: BNI 1234567890 a.n. PT UMKM"></div>' +
             '  <div class="field form-full"><label>Catatan / Note</label><textarea id="tg-note" class="input" rows="2" placeholder="Catatan tambahan yang diperlukan..."></textarea></div>' +
             '</div>' +
-            '<div style="margin-top:14px">' +
-            '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
-            '    <span style="font-size:12.5px;font-weight:600;color:var(--text-muted)">Daftar Material / Barang</span>' +
-            '    <button type="button" class="btn btn-ghost btn-sm" id="tg-add-mat">+ Tambah Baris Material</button>' +
-            '  </div>' +
-            '  <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-low)">' +
-            '    <div style="display:grid;grid-template-columns:2fr 70px 85px 1.2fr 36px;gap:8px;font-size:10.5px;font-weight:700;color:var(--text-muted);margin-bottom:6px"><span>NAMA MATERIAL</span><span>QTY</span><span>SATUAN</span><span>KETERANGAN</span><span></span></div>' +
-            '    <div id="tg-mat-rows" style="display:grid;gap:8px"></div>' +
-            '  </div>' +
-            '</div>' +
-            '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="tg-go">Terbitkan</button></div>', true
+            '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="tg-go">Terbitkan</button></div>'
           );
-          var tgMatWrap = document.getElementById('tg-mat-rows');
-          function addTgMatRow() {
-            var row = document.createElement('div');
-            row.className = 'tg-mat-row';
-            row.style.cssText = 'display:grid;grid-template-columns:2fr 70px 85px 1.2fr 36px;gap:8px;align-items:center';
-            row.innerHTML =
-              '<input class="input tgm-nama" placeholder="Nama material" style="min-height:36px">' +
-              '<input type="number" class="input tgm-qty" value="1" min="1" style="min-height:36px">' +
-              '<input class="input tgm-sat" value="Unit" style="min-height:36px">' +
-              '<input class="input tgm-ket" placeholder="Ket." style="min-height:36px">' +
-              '<button type="button" class="btn btn-danger btn-sm tgm-del" style="min-height:36px;padding:0">&times;</button>';
-            row.querySelector('.tgm-del').onclick = function () {
-              if (tgMatWrap.children.length > 1) row.remove();
-            };
-            tgMatWrap.appendChild(row);
-          }
-          addTgMatRow();
-          document.getElementById('tg-add-mat').onclick = addTgMatRow;
           document.getElementById('tg-go').onclick = function () {
-            var items = [];
-            tgMatWrap.querySelectorAll('.tg-mat-row').forEach(function (rw) {
-              var nm = rw.querySelector('.tgm-nama').value.trim();
-              if (!nm) return;
-              items.push({
-                nama_material: nm,
-                qty: Number(rw.querySelector('.tgm-qty').value || 1),
-                satuan: rw.querySelector('.tgm-sat').value || 'Unit',
-                keterangan: rw.querySelector('.tgm-ket').value || ''
-              });
-            });
             var adminHp = document.getElementById('tg-admin-hp').value.trim();
             try { localStorage.setItem('esurat_wa_admin', adminHp); } catch (e) {}
             window.T('billing.genBatch', {
@@ -565,8 +526,7 @@
               NamaTagihan: document.getElementById('tg-ket').value,
               JumlahAsal: document.getElementById('tg-nom').value,
               Keterangan: document.getElementById('tg-rek').value,
-              Catatan: document.getElementById('tg-note').value,
-              items: items
+              Catatan: document.getElementById('tg-note').value
             }).then(function () {
               window.closeModal();
               window.toast('Tagihan terbit & notifikasi WA dikirim ke pelanggan & admin!', 'ok');
