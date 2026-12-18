@@ -56,11 +56,17 @@
   };
 
   // Chunked Upload 64 KB per chunk (aman di bawah batas 100 KB GAS CacheService)
-  window.uploadFileChunked = function (file, folderKey) {
+  window.uploadFileChunked = function (file, folderKey, wantThumb) {
     return new Promise(function (resolve, reject) {
       if (!file) return resolve('');
       if (file.size > 15 * 1024 * 1024) return reject(new Error('Ukuran berkas maksimal 15 MB.'));
       if (window.API.isMock()) {
+        if (wantThumb) {
+          var rd = new FileReader();
+          rd.onload = function () { resolve(rd.result); };
+          rd.readAsDataURL(file);
+          return;
+        }
         return resolve('https://drive.google.com/file/d/DEMO_' + encodeURIComponent(file.name) + '/view');
       }
       var reader = new FileReader();
@@ -82,7 +88,7 @@
             uploadId: uploadId, totalChunks: total, fileName: file.name,
             mimeType: file.type || 'application/octet-stream', folderKey: folderKey || 'FOLDER_SURAT_KELUAR'
           });
-          resolve(fin.file_path || '');
+          resolve(wantThumb ? (fin.thumbnail || fin.file_path || '') : (fin.file_path || ''));
         } catch (err) {
           reject(err);
         }

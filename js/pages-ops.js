@@ -584,11 +584,18 @@
           '  <div class="glass-card">' +
           '    <h2 style="margin:0 0 14px;font-size:1.05rem">Profil Organisasi, Email Notifikasi &amp; Penyimpanan Google Drive</h2>' +
           '    <div class="form-grid">' +
-          '      <div class="field"><label>Nama Organisasi</label><input id="st-org" class="input" value="' + esc(s.org_name || '') + '"></div>' +
+          '      <div class="field"><label>Nama Organisasi / Perusahaan</label><input id="st-org" class="input" value="' + esc(s.org_name || '') + '"></div>' +
           '      <div class="field"><label>Kode Surat (Contoh: UMKM-BNI)</label><input id="st-kd" class="input" value="' + esc(s.org_code || '') + '"></div>' +
           '      <div class="field form-full"><label>Alamat Lengkap</label><input id="st-alm" class="input" value="' + esc(s.org_address || '') + '"></div>' +
+          '      <div class="field"><label>No. Telepon Perusahaan</label><input id="st-phone" class="input" value="' + esc(s.org_phone || '') + '" placeholder="(021) 5728888"></div>' +
           '      <div class="field"><label>Email Akun Notifikasi</label><input id="st-notif-email" type="email" class="input" value="' + esc(s.notif_email_account || '') + '" placeholder="notifikasi@umkm-bni.id"></div>' +
-          '      <div class="field"><label>ID / URL Folder Google Drive Penyimpanan</label><input id="st-drive-id" class="input" value="' + esc(s.root_folder_id || '') + '" placeholder="Tempel ID atau URL folder Google Drive"></div>' +
+          '      <div class="field form-full"><label>ID / URL Folder Google Drive Penyimpanan</label><input id="st-drive-id" class="input" value="' + esc(s.root_folder_id || '') + '" placeholder="Tempel ID atau URL folder Google Drive"></div>' +
+          '      <div class="field form-full"><label>Logo Perusahaan (Otomatis Tampil di Semua Berkas Cetak / Kop Surat)</label>' +
+          '        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">' +
+          (s.org_logo ? '<img src="' + esc(s.org_logo) + '" alt="Logo Perusahaan" style="height:56px;max-width:120px;object-fit:contain;background:#fff;padding:4px;border-radius:8px;border:1px solid var(--border)">' : '') +
+          '          <input id="st-logo-file" type="file" accept="image/*" class="input" style="flex:1;min-width:220px">' +
+          '        </div>' +
+          '      </div>' +
           '    </div>' +
           '    <div style="margin-top:14px;display:flex;gap:8px">' +
           '      <button class="btn btn-primary" id="st-save">Simpan Pengaturan</button>' +
@@ -652,13 +659,27 @@
           '  </div>' +
           '</div>';
 
-        ctx.on('click', '#st-save', function () {
-          window.T('settings.save', {
-            org_name: document.getElementById('st-org').value, org_code: document.getElementById('st-kd').value,
-            org_address: document.getElementById('st-alm').value,
-            notif_email_account: document.getElementById('st-notif-email').value,
-            root_folder_id: document.getElementById('st-drive-id').value
-          }).then(function () { window.toast('Pengaturan & folder penyimpanan disimpan!', 'ok'); R.muatUlang(true); });
+        ctx.on('click', '#st-save', async function () {
+          try {
+            var logoFile = document.getElementById('st-logo-file').files[0];
+            var logoUrl = s.org_logo || '';
+            if (logoFile) logoUrl = await window.uploadFileChunked(logoFile, 'FOLDER_ARSIP_PENTING', true);
+            var saved = await window.T('settings.save', {
+              org_name: document.getElementById('st-org').value, org_code: document.getElementById('st-kd').value,
+              org_address: document.getElementById('st-alm').value, org_phone: document.getElementById('st-phone').value,
+              notif_email_account: document.getElementById('st-notif-email').value,
+              root_folder_id: document.getElementById('st-drive-id').value,
+              org_logo: logoUrl
+            });
+            if (window.Sesi.boot && window.Sesi.boot.branding) {
+              Object.assign(window.Sesi.boot.branding, {
+                orgName: saved.org_name, orgCode: saved.org_code, orgAddress: saved.org_address,
+                orgPhone: saved.org_phone, orgEmail: saved.notif_email_account, orgLogo: saved.org_logo || logoUrl
+              });
+              window.Sesi.simpanBoot(window.Sesi.boot);
+            }
+            window.toast('Pengaturan & logo perusahaan disimpan!', 'ok'); R.muatUlang(true);
+          } catch (err) { window.toast('Gagal menyimpan: ' + (err.message || err), 'err'); }
         });
         function openPejabatForm(p) {
           p = p || {};

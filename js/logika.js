@@ -149,7 +149,7 @@
         ok: true,
         data: {
           me: user,
-          branding: { orgName: db.Settings[0].org_name, orgCode: db.Settings[0].org_code, orgAddress: db.Settings[0].org_address, fiscalYear: db.Settings[0].fiscal_year },
+          branding: { orgName: db.Settings[0].org_name, orgCode: db.Settings[0].org_code, orgAddress: db.Settings[0].org_address, orgPhone: db.Settings[0].org_phone || '', orgEmail: db.Settings[0].notif_email_account || '', orgLogo: db.Settings[0].org_logo || '', fiscalYear: db.Settings[0].fiscal_year },
           badge: {
             radarExpired: rad.filter(function (x) { return x.hari_sisa < 0; }).length,
             pendingPayment: db.Pembayaran.filter(function (x) { return x.Status === 'Menunggu'; }).length
@@ -251,14 +251,22 @@
 
     if (a === 'suratJalan.list') return { ok: true, data: db.SuratJalan.slice().reverse() };
     if (a === 'suratJalan.createBatch') {
+      if (p.id) {
+        var esj = db.SuratJalan.find(function (x) { return x.id === p.id; });
+        if (esj) Object.assign(esj, p, { items_json: JSON.stringify(p.items || []) });
+        save(db); return { ok: true, data: esj };
+      }
       var s2 = db.Settings[0];
       var tgl = p.tanggal || new Date().toISOString().slice(0, 10);
-      var noSj = 'SJ-' + tgl.replace(/-/g, '') + '-' + pad3(++s2.counter_sj_batch);
+      var dSj = new Date(tgl);
+      var noSj = pad3(++s2.counter_sj_batch) + '/SJ/' + (s2.org_code || 'UMKM-BNI') + '/' + ROMAWI[dSj.getMonth()] + '/' + dSj.getFullYear();
       (p.items || []).forEach(function (it) {
-        var br = db.TrackingBarang.find(function (x) { return x.id === it.id; });
-        if (br) { br.qty_stock = Math.max(0, Number(br.qty_stock) - Number(it.qty)); br.qty_shipped = Number(br.qty_shipped || 0) + Number(it.qty); }
+        if (it.id) {
+          var br = db.TrackingBarang.find(function (x) { return x.id === it.id; });
+          if (br) { br.qty_stock = Math.max(0, Number(br.qty_stock) - Number(it.qty)); br.qty_shipped = Number(br.qty_shipped || 0) + Number(it.qty); }
+        }
       });
-      var sjRec = { id: uid('SJ'), nomor_sj: noSj, tanggal: tgl, items_json: JSON.stringify(p.items || []), penerima: p.penerima, alamat: p.alamat || '-', supir: p.supir || '-', kendaraan: p.kendaraan || '-', status: p.status || 'Siap Kirim', cetak_count: 0 };
+      var sjRec = { id: uid('SJ'), nomor_sj: noSj, tanggal: tgl, items_json: JSON.stringify(p.items || []), penerima: p.penerima, alamat: p.alamat || '-', supir: p.supir || '-', kendaraan: p.kendaraan || '-', perihal: p.perihal || '', pejabat: p.pejabat || '', penanda_tangan: p.penanda_tangan || '', nama_penerima: p.nama_penerima || '', nama_mengetahui: p.nama_mengetahui || '', jabatan_mengetahui: p.jabatan_mengetahui || '', status: p.status || 'Siap Kirim', cetak_count: 0 };
       db.SuratJalan.push(sjRec); save(db); return { ok: true, data: sjRec };
     }
     if (a === 'suratJalan.cetak') {
