@@ -209,8 +209,12 @@
     renderAuthOrPublic: function () {
       var vParam = new URLSearchParams(window.location.search || '').get('verify');
       if (vParam) {
-        window.API.hangatkan('public');
-        window.renderLandingPage();
+        if (typeof window.renderPublicVerifyPage === 'function') {
+          window.renderPublicVerifyPage(vParam, '');
+        } else {
+          window.API.hangatkan('public');
+          window.renderLandingPage();
+        }
         return;
       }
       if (window.Sesi.token && window.Sesi.me) {

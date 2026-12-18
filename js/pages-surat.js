@@ -401,7 +401,12 @@
             var btnUji = document.getElementById('qr-uji-publik');
             if (btnUji) {
               btnUji.onclick = function () {
-                window.open(verifyUrl, '_blank');
+                window.closeModal();
+                if (typeof window.renderPublicVerifyPage === 'function') {
+                  window.renderPublicVerifyPage(payload, kodeVerif);
+                } else {
+                  window.open(verifyUrl, '_blank');
+                }
               };
             }
           });

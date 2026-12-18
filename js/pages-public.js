@@ -258,4 +258,74 @@
       window.toast(err.message || 'Login gagal', 'err');
     });
   }
+
+  window.renderPublicVerifyPage = function (initialPayload, initialKode) {
+    var root = document.getElementById('app-root');
+    var payloadStr = String(initialPayload || '').trim();
+    var pParts = payloadStr.split('|');
+    var kodeShow = String(initialKode || (pParts.length > 1 ? pParts[pParts.length - 1] : payloadStr)).slice(0, 10).toUpperCase();
+    var isAuth = !!(window.Sesi && window.Sesi.token);
+    root.innerHTML =
+      '<main style="min-height:100vh;padding:28px 20px;max-width:760px;margin:0 auto">' +
+      '  <button class="btn btn-ghost btn-sm" id="pv-back" style="margin-bottom:20px">&larr; ' + (isAuth ? 'Kembali ke Dashboard' : 'Kembali ke Beranda') + '</button>' +
+      '  <div class="glass-card" style="padding:26px">' +
+      '    <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">' +
+      '      <div style="color:var(--accent);display:flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0">' + window.svgIcon('qr') + '</div>' +
+      '      <div>' +
+      '        <h1 style="margin:0;font-size:1.35rem;font-weight:700">Verifikasi Keaslian Dokumen</h1>' +
+      '        <p style="margin:3px 0 0;font-size:13px;color:var(--text-muted)">Privasi Terjaga &mdash; Hanya menampilkan 5 field identitas resmi</p>' +
+      '      </div>' +
+      '    </div>' +
+      '    <div style="display:flex;gap:10px;margin-bottom:18px">' +
+      '      <input id="pv-input" class="input" placeholder="Masukkan kode verifikasi atau nomor surat..." value="' + window.esc(kodeShow) + '">' +
+      '      <button class="btn btn-primary" id="pv-check" style="min-width:100px">Periksa</button>' +
+      '    </div>' +
+      '    <div id="pv-result"></div>' +
+      '  </div>' +
+      '</main>';
+
+    function doVerify(queryVal) {
+      var box = document.getElementById('pv-result');
+      var q = String(queryVal || '').trim();
+      if (!q) { window.toast('Masukkan kode verifikasi atau nomor surat.', 'err'); return; }
+      window.API.panggil('verifyQR', { qr_data: q }, { diam: true }).then(function (r) {
+        if (!r || !r.valid) {
+          box.innerHTML =
+            '<div style="border:1px solid rgba(239,68,68,0.5);border-radius:12px;padding:18px;background:rgba(239,68,68,0.06)">' +
+            '  <div style="margin-bottom:10px"><span style="display:inline-block;padding:4px 12px;border-radius:9999px;background:rgba(239,68,68,0.16);color:#f87171;border:1px solid rgba(239,68,68,0.45);font-size:11.5px;font-weight:700">TIDAK VALID</span></div>' +
+            '  <p style="margin:0;font-size:13.5px;color:#fca5a5">' + window.esc((r && r.message) || 'Dokumen tidak ditemukan atau tanda tangan HMAC tidak cocok.') + '</p>' +
+            '</div>';
+          return;
+        }
+        var stLabel = String(r.status || 'TERBIT').toUpperCase();
+        box.innerHTML =
+          '<div style="border:1px solid #10b981;border-radius:12px;padding:18px;background:rgba(16,185,129,0.06)">' +
+          '  <div style="margin-bottom:14px">' +
+          '    <span style="display:inline-block;padding:4px 12px;border-radius:9999px;background:rgba(16,185,129,0.16);color:#34d399;border:1px solid rgba(16,185,129,0.45);font-size:11.5px;font-weight:700">VALID &amp; RESMI (' + window.esc(stLabel) + ')</span>' +
+          '  </div>' +
+          '  <div style="display:grid;gap:8px;font-size:13.5px">' +
+          '    <div><span style="color:var(--text-muted)">1. Nomor Surat:</span> <strong style="font-family:monospace">' + window.esc(r.nomor) + '</strong></div>' +
+          '    <div><span style="color:var(--text-muted)">2. Perihal:</span> <strong>' + window.esc(r.perihal || '-') + '</strong></div>' +
+          '    <div><span style="color:var(--text-muted)">3. Kepada:</span> <strong>' + window.esc(r.tujuan || '-') + '</strong></div>' +
+          '    <div><span style="color:var(--text-muted)">4. Tanggal Surat:</span> <strong>' + window.esc(r.tanggal_terbit || '-') + '</strong></div>' +
+          '    <div><span style="color:var(--text-muted)">5. Penandatangan:</span> <strong>' + window.esc(r.penerbit || '-') + '</strong></div>' +
+          '  </div>' +
+          '</div>';
+      });
+    }
+
+    document.getElementById('pv-back').onclick = function () {
+      try {
+        history.replaceState(null, '', window.location.pathname + (isAuth ? '#/dashboard' : ''));
+      } catch (e) {}
+      window.App.renderAuthOrPublic();
+    };
+    document.getElementById('pv-check').onclick = function () {
+      doVerify(document.getElementById('pv-input').value);
+    };
+    document.getElementById('pv-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') doVerify(document.getElementById('pv-input').value);
+    });
+    if (payloadStr || kodeShow) doVerify(payloadStr || kodeShow);
+  };
 })();

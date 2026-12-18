@@ -326,10 +326,19 @@
       return { ok: true, data: { lastNomor: lSk ? lSk.nomor : '', lastPerihal: lSk ? lSk.perihal : '', suratMasuk: db.SuratMasuk.length, suratKeluar: db.SuratKeluar.length, kontrakAktif: db.KontrakKeluar.length + db.KontrakMasuk.length, radarTenggat: rLive.length } };
     }
     if (a === 'verifyQR') {
-      var nomorQ = String(p.qr_data || '').split('|')[0].trim();
+      var rawQ = String(p.qr_data || '').trim();
+      var nomorQ = rawQ.split('|')[0].trim();
       var found = db.Archive.find(function (r) { return String(r.nomor).toUpperCase() === nomorQ.toUpperCase(); });
+      if (!found && rawQ.length >= 6) {
+        var cUp = rawQ.toUpperCase();
+        found = db.Archive.find(function (r) {
+          var qp = String(r.qr_code || '').split('|');
+          return String(qp[qp.length - 1] || '').toUpperCase().indexOf(cUp) === 0;
+        });
+      }
       if (!found) return { ok: true, data: { valid: false, nomor: nomorQ, message: 'Dokumen tidak ditemukan di Arsip.' } };
-      return { ok: true, data: { valid: true, nomor: found.nomor, jenis: found.jenis, tanggal_terbit: found.tanggal_terbit, perihal: found.perihal, penerbit: found.penerbit, status: found.status, expired_date: found.expired_date } };
+      var skF = db.SuratKeluar.find(function (x) { return String(x.nomor).toUpperCase() === String(found.nomor).toUpperCase(); });
+      return { ok: true, data: { valid: true, nomor: found.nomor, jenis: found.jenis, tanggal_terbit: found.tanggal_terbit, perihal: found.perihal, tujuan: (skF && skF.tujuan) || found.tujuan || '-', penerbit: found.penerbit, status: found.status, expired_date: found.expired_date } };
     }
 
     if (a === 'de.template.list') return { ok: true, data: db.DE_Template };
