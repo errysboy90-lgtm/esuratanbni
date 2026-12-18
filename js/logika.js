@@ -133,8 +133,15 @@
     if (a === 'auth.loginDarurat') {
       var roleMap = { admin: 'Admin', staf: 'Staf Administrasi', gudang: 'Staf Gudang', darurat: 'Super Admin' };
       var r = roleMap[String(p.username || '').toLowerCase()] || 'Super Admin';
-      var me = { email: (p.username || 'darurat') + '@umkm-bni.id', nama: 'Pengguna ' + r, role: r, unit: 'Pusat' };
+      var me = { email: (p.username || 'darurat') + '@umkm-bni.id', username: p.username || 'darurat', nama: 'Pengguna ' + r, role: r, unit: 'Pusat' };
+      db.HistoryLog.push({ id: uid('LOG'), action: 'LOGIN', sheet_affected: 'Auth', field_changed: 'session', old_value: '', new_value: r, user_email: me.nama, timestamp: new Date().toISOString() });
+      save(db);
       return { ok: true, data: { token: 'DEMO_TOKEN_' + Date.now(), me: me } };
+    }
+    if (a === 'auth.logout') {
+      db.HistoryLog.push({ id: uid('LOG'), action: 'LOGOUT', sheet_affected: 'Auth', field_changed: 'session', old_value: '', new_value: 'Keluar', user_email: p.nama || user.nama || 'User', timestamp: new Date().toISOString() });
+      save(db);
+      return { ok: true, data: { ok: true } };
     }
     if (a === 'auth.boot') {
       var rad = calcRadar(db);
@@ -251,7 +258,7 @@
         var br = db.TrackingBarang.find(function (x) { return x.id === it.id; });
         if (br) { br.qty_stock = Math.max(0, Number(br.qty_stock) - Number(it.qty)); br.qty_shipped = Number(br.qty_shipped || 0) + Number(it.qty); }
       });
-      var sjRec = { id: uid('SJ'), nomor_sj: noSj, tanggal: tgl, items_json: JSON.stringify(p.items || []), penerima: p.penerima, alamat: p.alamat || '-', supir: p.supir || '-', kendaraan: p.kendaraan || '-', status: 'Siap Kirim', cetak_count: 0 };
+      var sjRec = { id: uid('SJ'), nomor_sj: noSj, tanggal: tgl, items_json: JSON.stringify(p.items || []), penerima: p.penerima, alamat: p.alamat || '-', supir: p.supir || '-', kendaraan: p.kendaraan || '-', status: p.status || 'Siap Kirim', cetak_count: 0 };
       db.SuratJalan.push(sjRec); save(db); return { ok: true, data: sjRec };
     }
     if (a === 'suratJalan.cetak') {

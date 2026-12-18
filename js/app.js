@@ -177,6 +177,8 @@
         });
       }
       document.getElementById('btn-logout').onclick = function () {
+        var meOut = window.Sesi.me || {};
+        window.T('auth.logout', { nama: meOut.nama || meOut.username || meOut.email || 'User' }, { diam: true }).catch(function () {});
         window.Sesi.hapus();
         window.Router.hapusState();
         App.renderAuthOrPublic();
@@ -233,6 +235,8 @@
     if (!window.Sesi || !window.Sesi.token) return;
     var last = Number(sessionStorage.getItem('esurat_last_act') || 0);
     if (last && (Date.now() - last) >= IDLE_MS) {
+      var meIdle = window.Sesi.me || {};
+      window.T('auth.logout', { nama: (meIdle.nama || meIdle.username || 'User') + ' (Idle)' }, { diam: true }).catch(function () {});
       window.Sesi.hapus();
       window.Router.hapusState();
       try { sessionStorage.removeItem('esurat_last_act'); } catch (e) {}
