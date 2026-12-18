@@ -23,7 +23,7 @@
     'suratJalan.list kontrakKeluar.list kontrakMasuk.list efaktur.list ' +
     'arsipPenting.list radar.list archive.search laporan.bulanan barang.list ' +
     'verifyQR kwitansi.verify history.list users.list settings.get rahasia.get ' +
-    'de.template.list de.dokumen.list de.pejabat.list billing.list billing.pending ' +
+    'de.template.list de.dokumen.list de.pejabat.list billing.list billing.pending billing.payments ' +
     'discount.list crm.list notif.antrian notif.kuras struk.list'
   );
 

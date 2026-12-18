@@ -150,7 +150,9 @@
         { id: 'ef', label: 'E-Faktur', act: 'efaktur.list' },
         { id: 'ba', label: 'Berita Acara', act: 'suratKeluar.list' },
         { id: 'ap', label: 'Arsip Penting', act: 'arsipPenting.list' },
-        { id: 'sj', label: 'Surat Jalan Batch', act: 'suratJalan.list' }
+        { id: 'sj', label: 'Surat Jalan Batch', act: 'suratJalan.list' },
+        { id: 'tgh', label: 'Tagihan', act: 'billing.list' },
+        { id: 'pby', label: 'Pembayaran', act: 'billing.payments' }
       ];
       var katId = ctx.state.kat || 'ef';
       var kat = KATEGORI.find(function (k) { return k.id === katId; }) || KATEGORI[4];
@@ -162,12 +164,12 @@
             var kd = String(r.kode_jenis || '').toUpperCase();
             if (['BA', 'BAP', 'BAST', 'MNT'].indexOf(kd) === -1) return null;
           }
-          var no = r.nomor || r.nomor_faktur || r.nomor_eksternal || r.nomor_sj || r.nomor_agenda || r.kode_arsip || r.id || '-';
-          var tgl = r.tanggal || r.tanggal_terbit || r.tanggal_faktur || r.tanggal_mulai || r.tanggal_dokumen || '';
-          var perihal = r.perihal || r.judul || r.catatan || (r.penerima ? 'Pengiriman ke ' + r.penerima : '-');
-          var pihak = r.vendor || r.pengirim || r.penerima || r.tujuan || r.lokasi_fisik || '-';
-          var st = r.status || r.status_coretax || 'Aktif';
-          var nilai = Number(r.nilai || r.jumlah || 0);
+          var no = r.nomor || r.nomor_faktur || r.nomor_eksternal || r.nomor_sj || r.nomor_agenda || r.kode_arsip || r.NoKwitansi || r.TagihanID || r.PembayaranID || r.id || '-';
+          var tgl = r.tanggal || r.tanggal_terbit || r.tanggal_faktur || r.tanggal_mulai || r.tanggal_dokumen || r.TanggalBayar || r.JatuhTempo || r.CreatedAt || '';
+          var perihal = r.perihal || r.judul || r.Judul || r.catatan || (r.Metode ? ('Pembayaran ' + r.Metode + (r.NoReferensi ? ' (' + r.NoReferensi + ')' : '')) : '') || (r.penerima ? 'Pengiriman ke ' + r.penerima : '-');
+          var pihak = r.vendor || r.pengirim || r.penerima || r.tujuan || r.NamaSubjek || r.SubjekID || r.lokasi_fisik || '-';
+          var st = r.status || r.status_coretax || r.Status || 'Aktif';
+          var nilai = Number(r.nilai || r.jumlah || r.TotalTagihan || r.Jumlah || 0);
           return { no: no, tgl: String(tgl).slice(0, 10), perihal: perihal, pihak: pihak, status: st, nilai: nilai };
         }).filter(Boolean);
 
@@ -185,7 +187,7 @@
           '    <div style="display:flex;align-items:center;gap:10px"><div class="kpi-ico" style="width:32px;height:32px">' + window.svgIcon('chart') + '</div><strong style="font-size:15px">Filter &amp; Konfigurasi Laporan</strong></div>' +
           '    <span style="font-size:12px;color:var(--text-muted)">Pilih jenis laporan &amp; periode</span>' +
           '  </div>' +
-          '  <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Jenis Laporan (8 Kategori)</div>' +
+          '  <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px">Jenis Laporan (10 Kategori)</div>' +
           '  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">' +
           KATEGORI.map(function (k) {
             var on = k.id === kat.id;
@@ -258,20 +260,121 @@
           window.toast('File Excel berhasil diunduh!', 'ok');
         });
         ctx.on('click', '#exp-pdf', function () {
-          if (!window.jspdf) return window.toast('Library jsPDF sedang dimuat...', 'err');
           var list = getFiltered();
           var total = list.reduce(function (s, r) { return s + (r.nilai || 0); }, 0);
-          var doc = new window.jspdf.jsPDF();
-          doc.setFontSize(14); doc.text('PT UMKM BNI SEJAHTERA — LAPORAN ' + kat.label.toUpperCase(), 14, 18);
-          doc.setFontSize(10); doc.text('Dicetak oleh Sistem e-SURAT UMKM v3.5.1 | Total: ' + list.length + ' baris | Auto-Sum: ' + rp(total), 14, 25);
-          doc.line(14, 28, 196, 28);
-          var y = 36;
-          list.slice(0, 28).forEach(function (r, idx) {
-            doc.text((idx + 1) + '. ' + r.no + ' | ' + r.tgl + ' | ' + String(r.perihal).slice(0, 32) + ' | ' + r.status, 14, y);
-            y += 7;
-          });
-          doc.save('Laporan_' + kat.label.replace(/\s+/g, '_') + '.pdf');
-          window.toast('PDF Kop Surat berhasil diunduh!', 'ok');
+          var br = (window.Sesi && window.Sesi.boot && window.Sesi.boot.branding) || {};
+          var orgNama = br.orgName || 'PT UMKM BNI SEJAHTERA';
+          var orgAlm = br.orgAddress || '';
+          var orgTelp = br.orgPhone || '';
+          var orgMail = br.orgEmail || '';
+          var orgLogo = br.orgLogo || '';
+          var dari = ctx.el.querySelector('#lap-dari').value || '-';
+          var sampai = ctx.el.querySelector('#lap-sampai').value || '-';
+          var stFilter = stEl.value || 'Semua Status';
+
+          var bodyRows = list.map(function (r, idx) {
+            return '<tr>' +
+              '<td style="text-align:center;border:1px solid #cbd5e1;padding:6px 8px">' + (idx + 1) + '</td>' +
+              '<td style="font-family:monospace;border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + esc(r.no) + '</td>' +
+              '<td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + esc(r.tgl || '-') + '</td>' +
+              '<td style="border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.perihal) + '</td>' +
+              '<td style="border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.pihak) + '</td>' +
+              '<td style="text-align:center;border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.status) + '</td>' +
+              '<td style="text-align:right;border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + (r.nilai ? rp(r.nilai) : '-') + '</td>' +
+              '</tr>';
+          }).join('') || '<tr><td colspan="7" style="text-align:center;border:1px solid #cbd5e1;padding:12px;color:#64748b">Tidak ada data pada filter ini.</td></tr>';
+
+          var kopHtml =
+            '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:14px">' +
+            (orgLogo ? '<img src="' + esc(orgLogo) + '" alt="Logo" style="height:56px;max-width:96px;object-fit:contain">' : '') +
+            '  <div>' +
+            '    <div style="font-size:17px;font-weight:800;letter-spacing:0.02em;color:#0f172a">' + esc(orgNama) + '</div>' +
+            (orgAlm ? '<div style="font-size:11.5px;color:#334155">' + esc(orgAlm) + '</div>' : '') +
+            ((orgTelp || orgMail) ? '<div style="font-size:11.5px;color:#334155">' + [orgTelp ? 'Telp: ' + esc(orgTelp) : '', orgMail ? 'Email: ' + esc(orgMail) : ''].filter(Boolean).join(' | ') + '</div>' : '') +
+            '  </div>' +
+            '</div>' +
+            '<div style="text-align:center;margin-bottom:14px">' +
+            '  <div style="font-size:15px;font-weight:800;text-decoration:underline;color:#0f172a">LAPORAN ' + esc(kat.label.toUpperCase()) + '</div>' +
+            '  <div style="font-size:11.5px;color:#475569;margin-top:3px">Periode: ' + esc(dari) + ' s/d ' + esc(sampai) + ' | Status: ' + esc(stFilter) + ' | Total Data: ' + list.length + ' baris</div>' +
+            '</div>' +
+            '<table style="width:100%;border-collapse:collapse;font-size:11.5px;color:#0f172a">' +
+            '  <thead><tr style="background:#f1f5f9">' +
+            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;width:36px">NO</th>' +
+            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">NO. DOKUMEN</th>' +
+            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">TANGGAL</th>' +
+            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">PERIHAL / DESKRIPSI</th>' +
+            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">PIHAK TERKAIT</th>' +
+            '    <th style="border:1px solid #cbd5e1;padding:7px 8px">STATUS</th>' +
+            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right">NILAI (RP)</th>' +
+            '  </tr></thead>' +
+            '  <tbody>' + bodyRows + '</tbody>' +
+            '  <tfoot><tr style="background:#f8fafc;font-weight:700">' +
+            '    <td colspan="6" style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right">Auto-Sum Total Nilai</td>' +
+            '    <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right">' + rp(total) + '</td>' +
+            '  </tr></tfoot>' +
+            '</table>';
+
+          window.showModal('Pratinjau Cetak PDF Kop: ' + kat.label,
+            '<div style="background:#fff;color:#0f172a;padding:22px;border-radius:10px;max-height:62vh;overflow:auto">' + kopHtml + '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px">' +
+            '  <button class="btn btn-ghost" onclick="closeModal()">Tutup</button>' +
+            '  <button class="btn btn-secondary" id="lap-pdf-print">' + window.svgIcon('print') + ' Cetak / Save PDF</button>' +
+            '  <button class="btn btn-primary" id="lap-pdf-dl">' + window.svgIcon('download') + ' Download PDF (.pdf)</button>' +
+            '</div>', true
+          );
+
+          document.getElementById('lap-pdf-print').onclick = function () {
+            var w = window.open('', '_blank');
+            if (!w) return window.toast('Izinkan popup browser untuk mencetak.', 'err');
+            w.document.write('<!DOCTYPE html><html><head><title>Laporan ' + esc(kat.label) + '</title><style>body{font-family:Arial,sans-serif;margin:20px;color:#0f172a}@media print{@page{size:A4 landscape;margin:12mm}}</style></head><body>' + kopHtml + '</body></html>');
+            w.document.close();
+            setTimeout(function () { w.print(); }, 250);
+          };
+
+          document.getElementById('lap-pdf-dl').onclick = function () {
+            if (!window.jspdf) return window.toast('Library jsPDF sedang dimuat...', 'err');
+            var doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            doc.setFontSize(14); doc.setFont(undefined, 'bold');
+            doc.text(orgNama + ' — LAPORAN ' + kat.label.toUpperCase(), 14, 16);
+            doc.setFontSize(9); doc.setFont(undefined, 'normal');
+            doc.text('Periode: ' + dari + ' s/d ' + sampai + ' | Status: ' + stFilter + ' | Total: ' + list.length + ' baris | Auto-Sum: ' + rp(total), 14, 22);
+            doc.line(14, 25, 283, 25);
+
+            var y = 32;
+            function drawHeader() {
+              doc.setFillColor(241, 245, 249);
+              doc.rect(14, y - 5, 269, 7, 'F');
+              doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
+              doc.text('NO', 16, y);
+              doc.text('NO. DOKUMEN', 25, y);
+              doc.text('TANGGAL', 72, y);
+              doc.text('PERIHAL / DESKRIPSI', 98, y);
+              doc.text('PIHAK TERKAIT', 178, y);
+              doc.text('STATUS', 228, y);
+              doc.text('NILAI (RP)', 281, y, { align: 'right' });
+              y += 6;
+              doc.setFont(undefined, 'normal');
+            }
+            drawHeader();
+            list.forEach(function (r, idx) {
+              if (y > 188) { doc.addPage(); y = 18; drawHeader(); }
+              doc.setFontSize(8);
+              doc.text(String(idx + 1), 16, y);
+              doc.text(String(r.no || '-').slice(0, 26), 25, y);
+              doc.text(String(r.tgl || '-').slice(0, 10), 72, y);
+              doc.text(String(r.perihal || '-').slice(0, 44), 98, y);
+              doc.text(String(r.pihak || '-').slice(0, 26), 178, y);
+              doc.text(String(r.status || '-').slice(0, 14), 228, y);
+              doc.text(r.nilai ? rp(r.nilai) : '-', 281, y, { align: 'right' });
+              doc.setDrawColor(226, 232, 240);
+              doc.line(14, y + 2, 283, y + 2);
+              y += 6.5;
+            });
+            doc.setFont(undefined, 'bold');
+            doc.text('Auto-Sum Total Nilai: ' + rp(total), 281, y + 3, { align: 'right' });
+            doc.save('Laporan_' + kat.label.replace(/\s+/g, '_') + '.pdf');
+            window.toast('PDF Kop Surat berhasil diunduh!', 'ok');
+          };
         });
       });
     }
