@@ -351,23 +351,50 @@
             var payload = r.qr_code_data || r.nomor || '';
             var parts = String(payload).split('|');
             var kodeVerif = String(parts.length > 1 ? parts[parts.length - 1] : (r.id || '')).slice(0, 10).toUpperCase();
-            var qrImgUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=' + encodeURIComponent(payload);
             window.showModal('QR Code Verifikasi Surat',
-              '<div style="display:grid;gap:14px;justify-items:start">' +
-              '  <div style="background:#fff;padding:12px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,0.25)">' +
-              '    <img src="' + qrImgUrl + '" alt="QR Code Verifikasi" width="180" height="180" style="display:block;border-radius:4px">' +
+              '<div style="display:grid;gap:16px">' +
+              '  <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">' +
+              '    <div style="background:#fff;padding:12px;border-radius:14px;width:204px;height:204px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(0,0,0,0.25)" id="qr-svg-box">' +
+              '      <span style="color:#475569;font-size:12px">Memuat QR...</span>' +
+              '    </div>' +
+              '    <div style="flex:1;min-width:220px;display:grid;gap:8px;font-size:13px">' +
+              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Nomor Surat</div><div style="font-family:monospace;font-weight:700;font-size:15px;color:#7dd3fc">' + esc(r.nomor) + '</div></div>' +
+              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Kode Verifikasi</div><div style="font-family:monospace;font-weight:700;color:var(--text)">' + esc(kodeVerif) + '</div></div>' +
+              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Jenis Surat</div><div>' + esc(r.jenis || r.kode_jenis || '-') + '</div></div>' +
+              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Tanggal Terbit</div><div>' + esc(r.tanggal_terbit || '-') + '</div></div>' +
+              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Tujuan / Mitra</div><div>' + esc(r.tujuan || '-') + '</div></div>' +
+              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Perihal</div><div>' + esc(r.perihal || '-') + '</div></div>' +
+              '      <div><div style="font-size:11px;color:var(--text-muted);text-transform:uppercase">Status</div><div style="margin-top:2px">' + badgeStatus(r.status) + '</div></div>' +
+              '    </div>' +
               '  </div>' +
-              '  <div style="display:grid;gap:4px">' +
-              '    <div style="font-family:monospace;font-weight:700;font-size:15px;color:var(--text)">' + esc(r.nomor) + '</div>' +
-              '    <div style="font-size:13px;color:var(--text-muted)">Kode Verifikasi: <strong style="font-family:monospace;color:var(--text)">' + esc(kodeVerif) + '</strong></div>' +
-              '  </div>' +
-              '  <div class="field" style="width:100%"><label>Payload QR Code (ISO/IEC 18004)</label><textarea class="input" readonly rows="2" style="font-family:monospace;font-size:12px">' + esc(payload) + '</textarea></div>' +
               '  <div style="display:flex;gap:8px;flex-wrap:wrap">' +
               '    <button class="btn btn-primary" id="qr-uji-publik">Uji Halaman Verifikasi Publik</button>' +
-              '    <button class="btn btn-ghost" onclick="copyText(\'' + esc(payload) + '\')">Salin Payload QR</button>' +
               '  </div>' +
               '</div>'
             );
+            function renderQrLocal() {
+              var box = document.getElementById('qr-svg-box');
+              if (!box) return;
+              if (typeof window.qrcode === 'function') {
+                var qr = window.qrcode(0, 'M');
+                qr.addData(payload);
+                qr.make();
+                box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0 });
+                var svg = box.querySelector('svg');
+                if (svg) { svg.setAttribute('width', '180'); svg.setAttribute('height', '180'); svg.style.display = 'block'; }
+              } else {
+                box.innerHTML = '<img src="https://quickchart.io/qr?size=180&margin=1&text=' + encodeURIComponent(payload) + '" alt="QR Code Verifikasi" width="180" height="180" style="display:block">';
+              }
+            }
+            if (typeof window.qrcode === 'function') {
+              renderQrLocal();
+            } else {
+              var sc = document.createElement('script');
+              sc.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+              sc.onload = renderQrLocal;
+              sc.onerror = renderQrLocal;
+              document.head.appendChild(sc);
+            }
             var btnUji = document.getElementById('qr-uji-publik');
             if (btnUji) {
               btnUji.onclick = function () {
