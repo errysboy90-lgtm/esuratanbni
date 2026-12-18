@@ -39,23 +39,14 @@
       '        </div>' +
       '      </div>' +
       '      <div class="lp-card-preview">' +
-      '        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:14px;margin-bottom:18px">' +
-      '          <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:9999px;background:#34d399"></span><span style="font-size:12px;font-weight:600;letter-spacing:0.06em;color:var(--cool-gray)">ARSIP DIGITAL TERENKRIPSI</span></div>' +
-      '          <span style="font-size:11px;font-family:monospace;color:var(--gold);background:rgba(234,179,84,0.12);padding:4px 10px;border-radius:6px">HMAC-SHA256</span>' +
-      '        </div>' +
-      '        <div style="display:flex;flex-direction:column;gap:12px">' +
-      '          <div style="padding:14px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center">' +
-      '            <div><div style="font-size:11px;color:rgba(232,235,240,0.7)">Nomor Surat Atomik</div><div style="font-family:monospace;font-weight:600;color:#fff;margin-top:2px">SK-001/UMKM-BNI/XII/2026</div></div>' +
-      '            <span style="padding:3px 10px;font-size:11px;font-weight:600;border-radius:6px;background:rgba(16,185,129,0.2);color:#6ee7b7;border:1px solid rgba(16,185,129,0.3)">Terverifikasi</span>' +
-      '          </div>' +
-      '          <div style="padding:14px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center">' +
-      '            <div><div style="font-size:11px;color:rgba(232,235,240,0.7)">Surat Jalan Batch #48</div><div style="font-weight:600;color:#fff;margin-top:2px">120 Dokumen Pengadaan</div></div>' +
-      '            <span style="font-size:12px;font-weight:600;color:var(--gold)">1-Klik Cetak</span>' +
-      '          </div>' +
-      '          <div style="padding:14px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;align-items:center">' +
-      '            <div><div style="font-size:11px;color:rgba(232,235,240,0.7)">Sinkronisasi Audit Trail</div><div style="font-weight:600;color:#fff;margin-top:2px">20+ Google Sheets Aktif</div></div>' +
-      '            <span style="font-size:11px;font-family:monospace;color:rgba(232,235,240,0.8)">Real-time</span>' +
-      '          </div>' +
+      '        <div style="font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:rgba(232,235,240,0.65);margin-bottom:8px">NOMOR SURAT TERAKHIR TERBIT (LIVE)</div>' +
+      '        <div id="lp-live-nomor" style="font-family:monospace;font-size:1.35rem;font-weight:700;color:#67e8f9;line-height:1.25">Belum ada surat terbit</div>' +
+      '        <div id="lp-live-perihal" style="font-size:13px;color:rgba(232,235,240,0.85);margin:6px 0 20px">Siap menerbitkan nomor global pertama</div>' +
+      '        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
+      '          <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12)"><div style="font-size:11.5px;color:rgba(232,235,240,0.75)">Surat Masuk</div><div id="lp-st-sm" style="font-size:1.4rem;font-weight:700;color:#fff;margin-top:4px">0</div></div>' +
+      '          <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12)"><div style="font-size:11.5px;color:rgba(232,235,240,0.75)">Surat Keluar Terbit</div><div id="lp-st-sk" style="font-size:1.4rem;font-weight:700;color:#38bdf8;margin-top:4px">0</div></div>' +
+      '          <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12)"><div style="font-size:11.5px;color:rgba(232,235,240,0.75)">Kontrak Aktif</div><div id="lp-st-kk" style="font-size:1.4rem;font-weight:700;color:#34d399;margin-top:4px">0</div></div>' +
+      '          <div style="padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12)"><div style="font-size:11.5px;color:rgba(232,235,240,0.75)">Radar Tenggat</div><div id="lp-st-rad" style="font-size:1.4rem;font-weight:700;color:#f59e0b;margin-top:4px">0</div></div>' +
       '        </div>' +
       '      </div>' +
       '    </div>' +
@@ -152,6 +143,18 @@
     document.getElementById('pub-qr-input').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') runPublicVerify();
     });
+
+    window.API.panggil('public.stats', {}, { diam: true }).then(function (st) {
+      if (!st) return;
+      var elNo = document.getElementById('lp-live-nomor');
+      var elPer = document.getElementById('lp-live-perihal');
+      if (elNo && st.lastNomor) elNo.textContent = st.lastNomor;
+      if (elPer && st.lastPerihal) elPer.textContent = st.lastPerihal;
+      var s1 = document.getElementById('lp-st-sm'); if (s1) s1.textContent = st.suratMasuk || 0;
+      var s2 = document.getElementById('lp-st-sk'); if (s2) s2.textContent = st.suratKeluar || 0;
+      var s3 = document.getElementById('lp-st-kk'); if (s3) s3.textContent = st.kontrakAktif || 0;
+      var s4 = document.getElementById('lp-st-rad'); if (s4) s4.textContent = st.radarTenggat || 0;
+    }).catch(function () {});
   };
 
   function runPublicVerify() {
@@ -202,8 +205,8 @@
           '  <button class="btn btn-ghost" data-demo-role="gudang">Demo Staf Gudang</button>' +
           '</div><hr style="border:0;border-top:1px solid var(--border);margin:4px 0">'
         : '') +
-      '<div class="field"><label>Username Akses Darurat / Admin</label><input id="log-user" class="input" placeholder="darurat" value="darurat"></div>' +
-      '<div class="field"><label>Kata Sandi</label><input id="log-pass" type="password" class="input" placeholder="••••••••"></div>' +
+      '<div class="field"><label>Username</label><input id="log-user" class="input" placeholder="Masukkan username" autocomplete="username"></div>' +
+      '<div class="field"><label>Kata Sandi</label><div style="position:relative"><input id="log-pass" type="password" class="input" placeholder="••••••••" style="padding-right:42px"><button type="button" id="toggle-log-pass" aria-label="Lihat Kata Sandi" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--text-muted);cursor:pointer;display:flex;padding:4px">' + window.svgIcon('eye') + '</button></div></div>' +
       '<button class="btn btn-gold" id="btn-login-submit" style="width:100%">Masuk Sekarang</button>' +
       '</div>'
     );
@@ -212,6 +215,13 @@
       document.querySelectorAll('[data-demo-role]').forEach(function (btn) {
         btn.onclick = function () { doLogin(btn.getAttribute('data-demo-role'), 'demo123'); };
       });
+      var tog = document.getElementById('toggle-log-pass');
+      var pwdIn = document.getElementById('log-pass');
+      if (tog && pwdIn) {
+        tog.onclick = function () {
+          pwdIn.type = pwdIn.type === 'password' ? 'text' : 'password';
+        };
+      }
       var sub = document.getElementById('btn-login-submit');
       if (sub) sub.onclick = function () {
         doLogin(document.getElementById('log-user').value, document.getElementById('log-pass').value);

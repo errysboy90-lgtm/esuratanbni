@@ -305,6 +305,11 @@
       var bln = p.bulan || new Date().toISOString().slice(0, 7);
       return { ok: true, data: { bulan: bln, ringkasan: { suratMasuk: db.SuratMasuk.length, suratKeluar: db.SuratKeluar.length, suratJalan: db.SuratJalan.length, eFaktur: db.EFaktur.length }, detail: { suratKeluar: db.SuratKeluar } } };
     }
+    if (a === 'public.stats') {
+      var rLive = calcRadar(db);
+      var lSk = db.SuratKeluar.length ? db.SuratKeluar[db.SuratKeluar.length - 1] : null;
+      return { ok: true, data: { lastNomor: lSk ? lSk.nomor : '', lastPerihal: lSk ? lSk.perihal : '', suratMasuk: db.SuratMasuk.length, suratKeluar: db.SuratKeluar.length, kontrakAktif: db.KontrakKeluar.length + db.KontrakMasuk.length, radarTenggat: rLive.length } };
+    }
     if (a === 'verifyQR') {
       var nomorQ = String(p.qr_data || '').split('|')[0].trim();
       var found = db.Archive.find(function (r) { return String(r.nomor).toUpperCase() === nomorQ.toUpperCase(); });

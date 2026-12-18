@@ -19,7 +19,7 @@
     daftar.split(/\s+/).forEach(function (a) { if (a) BACA[a] = 1; });
   }
   aksiBaca(
-    'auth.config auth.boot dash.summary suratMasuk.list suratKeluar.list ' +
+    'auth.config auth.boot public.stats dash.summary suratMasuk.list suratKeluar.list ' +
     'suratJalan.list kontrakKeluar.list kontrakMasuk.list efaktur.list ' +
     'arsipPenting.list radar.list archive.search laporan.bulanan barang.list ' +
     'verifyQR kwitansi.verify history.list users.list settings.get rahasia.get ' +
