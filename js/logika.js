@@ -377,7 +377,7 @@
     if (a === 'billing.pending') return { ok: true, data: db.Pembayaran.filter(function (x) { return x.Status === 'Menunggu'; }) };
     if (a === 'billing.payments') return { ok: true, data: db.Pembayaran.slice().reverse() };
     if (a === 'billing.genBatch') {
-      var tg = { TagihanID: uid('TGH'), SubjekID: 'SUB-NEW', SubjekNama: p.SubjekNama, SubjekHP: p.SubjekHP || '', Jenis: p.Jenis || 'Bulanan', Periode: p.Periode || '2026-12', KodeTagihan: p.Periode || '2026-12', NamaTagihan: p.NamaTagihan || 'Tagihan Layanan', JumlahAsal: Number(p.JumlahAsal), Potongan: 0, Jumlah: Number(p.JumlahAsal), Status: 'Belum Bayar', TanggalTerbit: new Date().toISOString().slice(0, 10), JatuhTempo: p.JatuhTempo || '2026-12-25' };
+      var tg = { TagihanID: uid('TGH'), SubjekID: 'SUB-NEW', SubjekNama: p.SubjekNama, SubjekHP: p.SubjekHP || '', AdminHP: p.AdminHP || '', Jenis: p.Jenis || 'Bulanan', Periode: p.Periode || '2026-12', KodeTagihan: p.Periode || '2026-12', NamaTagihan: p.NamaTagihan || 'Tagihan Layanan', JumlahAsal: Number(p.JumlahAsal), Potongan: 0, Jumlah: Number(p.JumlahAsal), Keterangan: p.Keterangan || '', Catatan: p.Catatan || '', items_json: JSON.stringify(p.items || []), Status: 'Belum Bayar', TanggalTerbit: new Date().toISOString().slice(0, 10), JatuhTempo: p.JatuhTempo || '2026-12-25' };
       db.Tagihan.push(tg); save(db); return { ok: true, data: [tg] };
     }
     if (a === 'billing.submitProof') {
