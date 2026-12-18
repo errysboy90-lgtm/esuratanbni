@@ -255,15 +255,16 @@
   // 3. SURAT KELUAR + DOC ENGINE
   R.daftar('surat-keluar', {
     judul: 'Surat Keluar & Template Doc Engine',
-    muat: function () { return [['suratKeluar.list', {}], ['de.template.list', {}], ['de.dokumen.list', {}]]; },
+    muat: function () { return [['suratKeluar.list', {}], ['de.template.list', {}], ['de.dokumen.list', {}], ['de.pejabat.list', {}]]; },
     render: function (ctx) {
       return Promise.all([
         window.Q('suratKeluar.list', {}),
         window.Q('de.template.list', {}),
-        window.Q('de.dokumen.list', {})
+        window.Q('de.dokumen.list', {}),
+        window.Q('de.pejabat.list', {})
       ]).then(function (res) {
         if (ctx.basi()) return;
-        var rows = res[0], tpls = res[1], deDocs = res[2];
+        var rows = res[0], tpls = res[1], deDocs = res[2], pjbs = res[3] || [];
         var tab = ctx.state.tab || 'surat';
 
         ctx.el.innerHTML =
@@ -411,13 +412,17 @@
             }
           });
           ctx.on('click', '#sk-add', function () {
+            var pjbOptsSk = pjbs.map(function (p) {
+              var lbl = p.nama + (p.jabatan ? ' (' + p.jabatan + ')' : '');
+              return '<option value="' + esc(lbl) + '">' + esc(lbl) + '</option>';
+            }).join('') || '<option value="HADI ANWAR (Direktur)">HADI ANWAR (Direktur)</option>';
             window.showModal('Buat Dokumen Surat Keluar (Atomik)',
               '<div class="form-grid">' +
               '  <div class="field form-full"><label>Jenis Dokumen (17 GLOBAL_SK / 2 BA_RETRO)</label><select id="sk-jenis" class="input">' +
               JENIS_SURAT.map(function (j) { return '<option value="' + j.kode.replace('_P', '') + '">' + j.nama + '</option>'; }).join('') +
               '  </select></div>' +
               '  <div class="field"><label>Tanggal Terbit (Retroaktif untuk BA/MNT)</label><input id="sk-tgl" type="date" class="input" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
-              '  <div class="field"><label>Masa Berlaku (Hari)</label><input id="sk-exp" type="number" class="input" value="365"></div>' +
+              '  <div class="field"><label>Pejabat Penandatangan</label><select id="sk-pjb" class="input">' + pjbOptsSk + '</select></div>' +
               '  <div class="field form-full"><label>Perihal</label><input id="sk-per" class="input" placeholder="Perihal dokumen"></div>' +
               '  <div class="field form-full"><label>Tujuan / Penerima</label><input id="sk-tuj" class="input" placeholder="Nama instansi / divisi tujuan"></div>' +
               '</div>' +
@@ -428,7 +433,8 @@
               window.T('suratKeluar.create', {
                 kode_jenis: sel.value, jenis: sel.options[sel.selectedIndex].text,
                 tanggal_terbit: document.getElementById('sk-tgl').value,
-                expired_days: document.getElementById('sk-exp').value,
+                expired_days: 365,
+                penerbit: document.getElementById('sk-pjb').value,
                 perihal: document.getElementById('sk-per').value,
                 tujuan: document.getElementById('sk-tuj').value
               }).then(function (created) {
@@ -803,6 +809,12 @@
             '    <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);cursor:pointer">' +
             '      <input type="checkbox" id="sj-mm-mode"> <span><strong>Mode Mail Merge</strong> &mdash; Terbitkan &amp; Cetak Banyak Tujuan Sekaligus</span>' +
             '    </label>' +
+            '    <div id="sj-mm-box" style="display:none;margin-top:10px">' +
+            '      <div class="field">' +
+            '        <label style="font-size:12px;color:var(--text-muted);line-height:1.5">Masukkan 1 tujuan per baris (bisa copy-paste dari Excel, pisahkan kolom dengan | atau Tab): Kepada | Alamat | No. Kendaraan | Driver</label>' +
+            '        <textarea id="sj-mm-lines" class="input" rows="4" placeholder="PT PLN UP2K Kalsel | Jl. Panglima Batur | DA 1001 AA | Budi&#10;PT PLN UP2K Kalteng | Jl. Tjilik Riwut | KH 2002 BB | Andi"></textarea>' +
+            '      </div>' +
+            '    </div>' +
             '  </div>' +
             '</div>' +
             '<div style="display:flex;justify-content:flex-start;gap:10px;margin-top:16px">' +
@@ -837,8 +849,15 @@
           else addMatRow({});
 
           document.getElementById('sj-add-mat').onclick = function () { addMatRow({}); };
+          var mmChk = document.getElementById('sj-mm-mode');
+          var mmBox = document.getElementById('sj-mm-box');
+          if (mmChk && mmBox) {
+            mmChk.onchange = function () {
+              mmBox.style.display = mmChk.checked ? 'block' : 'none';
+            };
+          }
 
-          function submitSj(statusAwal) {
+          async function submitSj(statusAwal) {
             var items = [];
             matWrap.querySelectorAll('.sj-mat-row').forEach(function (rw, idx) {
               var nm = rw.querySelector('.sm-nama').value.trim();
@@ -851,26 +870,49 @@
                 keterangan: rw.querySelector('.sm-ket').value || ''
               });
             });
-            window.T('suratJalan.createBatch', {
-              id: sj.id || '',
+            var basePayload = {
               tanggal: document.getElementById('sj-tgl').value,
-              penerima: document.getElementById('sj-pen').value,
               perihal: document.getElementById('sj-per').value,
               pejabat: document.getElementById('sj-pjb').value,
               penanda_tangan: document.getElementById('sj-ttd').value,
-              alamat: document.getElementById('sj-alm').value,
-              supir: document.getElementById('sj-sup').value,
-              kendaraan: document.getElementById('sj-kend').value,
               nama_penerima: document.getElementById('sj-np').value,
               nama_mengetahui: document.getElementById('sj-nm').value,
               jabatan_mengetahui: document.getElementById('sj-jm').value,
               status: statusAwal,
               items: items
-            }).then(function (created) {
+            };
+            try {
+              if (!sj.id && mmChk && mmChk.checked) {
+                var rawLines = (document.getElementById('sj-mm-lines').value || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+                if (!rawLines.length) return window.toast('Isi minimal 1 baris tujuan pada Mode Mail Merge.', 'err');
+                var createdList = [];
+                for (var li = 0; li < rawLines.length; li++) {
+                  var cols = rawLines[li].split(/\s*\|\s*|\t/).map(function (c) { return c.trim(); });
+                  var cr = await window.T('suratJalan.createBatch', Object.assign({}, basePayload, {
+                    penerima: cols[0] || document.getElementById('sj-pen').value || 'Penerima',
+                    alamat: cols[1] || document.getElementById('sj-alm').value || '-',
+                    kendaraan: cols[2] || document.getElementById('sj-kend').value || '-',
+                    supir: cols[3] || document.getElementById('sj-sup').value || '-'
+                  }));
+                  createdList.push(cr);
+                }
+                window.closeModal();
+                window.toast(createdList.length + ' Surat Jalan Mail Merge berhasil diterbitkan!', 'ok');
+                R.muatUlang(true);
+                if (statusAwal === 'Siap Kirim' && createdList.length) printSjBatch(createdList);
+                return;
+              }
+              var created = await window.T('suratJalan.createBatch', Object.assign({}, basePayload, {
+                id: sj.id || '',
+                penerima: document.getElementById('sj-pen').value,
+                alamat: document.getElementById('sj-alm').value,
+                supir: document.getElementById('sj-sup').value,
+                kendaraan: document.getElementById('sj-kend').value
+              }));
               window.closeModal();
               window.toast((sj.id ? 'Surat Jalan diperbarui: ' : 'Batch SJ Tersimpan: ') + created.nomor_sj, 'ok');
               R.muatUlang(true);
-            }).catch(function (err) { window.toast(err.message, 'err'); });
+            } catch (err) { window.toast(err.message, 'err'); }
           }
           document.getElementById('sj-save-draft').onclick = function () { submitSj('Draf'); };
           document.getElementById('sj-save-pub').onclick = function () { submitSj('Siap Kirim'); };
