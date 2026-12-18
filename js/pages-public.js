@@ -207,8 +207,15 @@
 
   function openLoginModal() {
     var isDemo = window.API.isMock();
-    window.showModal('Masuk ke Panel Admin e-SURAT BNI',
-      '<div style="display:flex;flex-direction:column;gap:14px">' +
+    window.showModal('Portal Masuk Admin',
+      '<div style="display:flex;flex-direction:column;gap:16px">' +
+      '  <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(0,212,255,0.12),rgba(245,158,11,0.08));border:1px solid rgba(0,212,255,0.25)">' +
+      '    <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#06b6d4,#0284c7);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 18px rgba(6,182,212,0.35)">' + window.svgIcon('shield') + '</div>' +
+      '    <div>' +
+      '      <div style="font-size:15.5px;font-weight:800;letter-spacing:-0.01em">e-SURAT UMKM / e-Arsip BNI</div>' +
+      '      <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Autentikasi Terenkripsi &bull; RBAC &bull; Audit Trail</div>' +
+      '    </div>' +
+      '  </div>' +
       (isDemo
         ? '<div class="badge badge-info" style="padding:10px 12px;border-radius:10px;white-space:normal">Mode Demo Lokal Aktif. Pilih peran di bawah untuk mencoba langsung:</div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
@@ -216,11 +223,25 @@
           '  <button class="btn btn-secondary" data-demo-role="admin">Demo Admin</button>' +
           '  <button class="btn btn-ghost" data-demo-role="staf">Demo Staf Admin</button>' +
           '  <button class="btn btn-ghost" data-demo-role="gudang">Demo Staf Gudang</button>' +
-          '</div><hr style="border:0;border-top:1px solid var(--border);margin:4px 0">'
+          '</div><hr style="border:0;border-top:1px solid var(--border);margin:2px 0">'
         : '') +
-      '<div class="field"><label>Username</label><input id="log-user" class="input" placeholder="Masukkan username" autocomplete="username"></div>' +
-      '<div class="field"><label>Kata Sandi</label><div style="position:relative"><input id="log-pass" type="password" class="input" placeholder="••••••••" style="padding-right:42px"><button type="button" id="toggle-log-pass" aria-label="Lihat Kata Sandi" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--text-muted);cursor:pointer;display:flex;padding:4px">' + window.svgIcon('eye') + '</button></div></div>' +
-      '<button class="btn btn-gold" id="btn-login-submit" style="width:100%">Masuk Sekarang</button>' +
+      '  <div class="field">' +
+      '    <label style="font-size:12.5px;font-weight:600">Username</label>' +
+      '    <div style="position:relative">' +
+      '      <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);display:flex;pointer-events:none">' + window.svgIcon('user') + '</span>' +
+      '      <input id="log-user" class="input" placeholder="Masukkan username Anda" autocomplete="username" style="padding-left:38px">' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="field">' +
+      '    <label style="font-size:12.5px;font-weight:600">Kata Sandi</label>' +
+      '    <div style="position:relative">' +
+      '      <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-muted);display:flex;pointer-events:none">' + window.svgIcon('lock') + '</span>' +
+      '      <input id="log-pass" type="password" class="input" placeholder="Masukkan kata sandi" autocomplete="current-password" style="padding-left:38px;padding-right:42px">' +
+      '      <button type="button" id="toggle-log-pass" aria-label="Lihat Kata Sandi" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--text-muted);cursor:pointer;display:flex;padding:4px">' + window.svgIcon('eye') + '</button>' +
+      '    </div>' +
+      '  </div>' +
+      '  <button class="btn btn-primary" id="btn-login-submit" style="width:100%;min-height:44px;font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,212,255,0.28)">Masuk ke Dashboard &rarr;</button>' +
+      '  <div style="text-align:center;font-size:11.5px;color:var(--text-muted)">Sesi otomatis terkunci setelah 15 menit tanpa aktivitas.</div>' +
       '</div>'
     );
 
@@ -230,15 +251,21 @@
       });
       var tog = document.getElementById('toggle-log-pass');
       var pwdIn = document.getElementById('log-pass');
+      var usrIn = document.getElementById('log-user');
       if (tog && pwdIn) {
         tog.onclick = function () {
           pwdIn.type = pwdIn.type === 'password' ? 'text' : 'password';
         };
       }
       var sub = document.getElementById('btn-login-submit');
-      if (sub) sub.onclick = function () {
-        doLogin(document.getElementById('log-user').value, document.getElementById('log-pass').value);
-      };
+      function submitLogin() {
+        doLogin(usrIn ? usrIn.value : '', pwdIn ? pwdIn.value : '');
+      }
+      if (sub) sub.onclick = submitLogin;
+      [usrIn, pwdIn].forEach(function (el) {
+        if (el) el.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitLogin(); });
+      });
+      if (usrIn) usrIn.focus();
     }, 30);
   }
 

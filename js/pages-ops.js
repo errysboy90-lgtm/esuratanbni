@@ -487,7 +487,7 @@
           '  <div class="tbl-wrap"><table><thead><tr><th></th><th>ID</th><th>Pelanggan</th><th>Tagihan</th><th>Nominal</th><th>Status</th></tr></thead><tbody>' +
           list.map(function (t) {
             return '<tr><td>' + (t.Status === 'Belum Bayar' ? '<input type="checkbox" class="tgh-chk" value="' + esc(t.TagihanID) + '">' : '') + '</td>' +
-              '<td><strong>' + esc(t.TagihanID) + '</strong></td><td>' + esc(t.SubjekNama) + '</td><td>' + esc(t.NamaTagihan) + '</td><td><strong>' + rp(t.Jumlah) + '</strong></td><td><span class="badge ' + (t.Status === 'Lunas' ? 'badge-ok' : 'badge-warn') + '">' + esc(t.Status) + '</span></td></tr>';
+              '<td><strong>' + esc(t.TagihanID) + '</strong></td><td>' + esc(t.SubjekNama) + '</td><td>' + esc(t.NamaTagihan) + (t.file_path ? ' <a href="' + esc(t.file_path) + '" target="_blank" style="color:var(--accent);font-size:12px;text-decoration:underline">[Berkas]</a>' : '') + '</td><td><strong>' + rp(t.Jumlah) + '</strong></td><td><span class="badge ' + (t.Status === 'Lunas' ? 'badge-ok' : 'badge-warn') + '">' + esc(t.Status) + '</span></td></tr>';
           }).join('') +
           '  </tbody></table></div>' +
           '</div>' +
@@ -513,25 +513,33 @@
             '  <div class="field"><label>Nominal (Rp)</label><input id="tg-nom" type="number" class="input" value="500000"></div>' +
             '  <div class="field"><label>Keterangan (Nomor Rekening)</label><input id="tg-rek" class="input" placeholder="Contoh: BNI 1234567890 a.n. PT UMKM"></div>' +
             '  <div class="field form-full"><label>Catatan / Note</label><textarea id="tg-note" class="input" rows="2" placeholder="Catatan tambahan yang diperlukan..."></textarea></div>' +
+            '  <div class="field form-full"><label>Upload Berkas Tagihan / Invoice (PDF / Gambar, Otomatis Terkirim ke WA Pelanggan)</label><input id="tg-file" type="file" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" class="input"></div>' +
             '</div>' +
             '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn btn-primary" id="tg-go">Terbitkan</button></div>'
           );
-          document.getElementById('tg-go').onclick = function () {
-            var adminHp = document.getElementById('tg-admin-hp').value.trim();
-            try { localStorage.setItem('esurat_wa_admin', adminHp); } catch (e) {}
-            window.T('billing.genBatch', {
-              SubjekNama: document.getElementById('tg-nm').value,
-              SubjekHP: document.getElementById('tg-hp').value,
-              AdminHP: adminHp,
-              NamaTagihan: document.getElementById('tg-ket').value,
-              JumlahAsal: document.getElementById('tg-nom').value,
-              Keterangan: document.getElementById('tg-rek').value,
-              Catatan: document.getElementById('tg-note').value
-            }).then(function () {
+          document.getElementById('tg-go').onclick = async function () {
+            try {
+              var adminHp = document.getElementById('tg-admin-hp').value.trim();
+              try { localStorage.setItem('esurat_wa_admin', adminHp); } catch (e) {}
+              var fileEl = document.getElementById('tg-file').files[0];
+              var fileUrl = '';
+              if (fileEl) fileUrl = await window.uploadFileChunked(fileEl, 'FOLDER_BUKTI_BAYAR');
+              await window.T('billing.genBatch', {
+                SubjekNama: document.getElementById('tg-nm').value,
+                SubjekHP: document.getElementById('tg-hp').value,
+                AdminHP: adminHp,
+                NamaTagihan: document.getElementById('tg-ket').value,
+                JumlahAsal: document.getElementById('tg-nom').value,
+                Keterangan: document.getElementById('tg-rek').value,
+                Catatan: document.getElementById('tg-note').value,
+                file_path: fileUrl
+              });
               window.closeModal();
-              window.toast('Tagihan terbit & notifikasi WA dikirim ke pelanggan & admin!', 'ok');
+              window.toast('Tagihan terbit & notifikasi WA (+ berkas) dikirim ke pelanggan & admin!', 'ok');
               R.muatUlang(true);
-            });
+            } catch (err) {
+              window.toast('Gagal menerbitkan tagihan: ' + (err.message || err), 'err');
+            }
           };
         });
 
