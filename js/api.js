@@ -211,7 +211,7 @@
   }, 600);
 
   var Data = {
-    c: {}, inflight: {}, epoch: 0, dipakai: {}, antre: null, SEGAR: 30000,
+    c: {}, inflight: {}, epoch: 0, dipakai: {}, antre: null, SEGAR: 60000,
     kunci: function (a, p) { return a + '|' + JSON.stringify(p || {}); },
     ambil: function (a, p, o) {
       o = o || {};
@@ -271,7 +271,7 @@
             .then(function (hasil) {
               paket.forEach(function (j, i) {
                 var r = hasil[i] || {};
-                if (r.tokenBaru) Sesi.simpanToken(r.tokenBaru);
+                if (r.tokenBaru) { API.token = r.tokenBaru; Sesi.simpanToken(r.tokenBaru); }
                 if (r.ok) j.ok(r.data);
                 else j.gagal(new ApiError((r.error || {}).code, (r.error || {}).message));
               });
@@ -297,8 +297,11 @@
     prefetch: function (daftar, segera) {
       var self = this;
       var f = function () {
+        var seen = {};
         daftar.forEach(function (x) {
           var k = self.kunci(x[0], x[1]);
+          if (seen[k]) return;
+          seen[k] = 1;
           if (!self.c[k] && !self.inflight[k]) self._jaringan(x[0], x[1] || {}, k, true);
         });
       };

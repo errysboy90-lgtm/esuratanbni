@@ -196,15 +196,18 @@
         a.addEventListener('click', function () { sb.classList.remove('open'); });
       });
 
+      window.API.hangatkan('admin');
       window.Router.pasangPrefetch();
-      // Prefetch semua modul sesuai peran user agar perpindahan antar modul instan (0ms)
-      var allRoleCalls = [];
-      window.Router.MENU_DEF.forEach(function (m) {
-        if (!m.id || (m.roles && m.roles.indexOf(me.role) === -1)) return;
+      // Turbo2 §4.4: prefetch 5 menu teratas sesuai peran saat idle agar GAS tidak jenuh
+      var roleMenus = window.Router.MENU_DEF.filter(function (m) {
+        return m.id && (!m.roles || m.roles.indexOf(me.role) !== -1);
+      }).slice(0, 5);
+      var topCalls = [];
+      roleMenus.forEach(function (m) {
         var h = window.Router.getHalaman(m.id);
-        if (h && h.muat) allRoleCalls = allRoleCalls.concat(h.muat());
+        if (h && h.muat) topCalls = topCalls.concat(h.muat());
       });
-      if (allRoleCalls.length) window.Data.prefetch(allRoleCalls);
+      if (topCalls.length) window.Data.prefetch(topCalls);
     },
     renderAuthOrPublic: function () {
       var vParam = new URLSearchParams(window.location.search || '').get('verify');
