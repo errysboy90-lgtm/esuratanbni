@@ -140,7 +140,7 @@
   // 11. LAPORAN & EKSPOR DATA (1:1 Referensi + Surat Jalan Batch)
   R.daftar('laporan-bulanan', {
     judul: 'Laporan & Ekspor',
-    muat: function () { return [['suratKeluar.list', {}]]; },
+    muat: function () { return [['suratKeluar.list', {}], ['de.pejabat.list', {}]]; },
     render: function (ctx) {
       var KATEGORI = [
         { id: 'sm', label: 'Surat Masuk', act: 'suratMasuk.list' },
@@ -154,11 +154,17 @@
         { id: 'tgh', label: 'Tagihan', act: 'billing.list' },
         { id: 'pby', label: 'Pembayaran', act: 'billing.payments' }
       ];
+      var BULAN_LIST = [
+        ['01', 'Januari'], ['02', 'Februari'], ['03', 'Maret'], ['04', 'April'],
+        ['05', 'Mei'], ['06', 'Juni'], ['07', 'Juli'], ['08', 'Agustus'],
+        ['09', 'September'], ['10', 'Oktober'], ['11', 'November'], ['12', 'Desember']
+      ];
       var katId = ctx.state.kat || 'ef';
       var kat = KATEGORI.find(function (k) { return k.id === katId; }) || KATEGORI[4];
 
-      return window.Q(kat.act, {}).then(function (rawRows) {
+      return Promise.all([window.Q(kat.act, {}), window.Q('de.pejabat.list', {})]).then(function (resAll) {
         if (ctx.basi()) return;
+        var rawRows = resAll[0], pjbs = resAll[1] || [];
         var normRows = (rawRows || []).map(function (r) {
           if (kat.id === 'ba') {
             var kd = String(r.kode_jenis || '').toUpperCase();
@@ -194,10 +200,16 @@
             return '<button class="btn btn-sm ' + (on ? 'btn-primary' : 'btn-ghost') + '" style="border-radius:9999px;padding:6px 14px" data-lap-kat="' + k.id + '">' + k.label + '</button>';
           }).join('') +
           '  </div>' +
-          '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end">' +
+          '  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end">' +
+          '    <div class="field"><label>Periode Bulan</label><select id="lap-bln" class="input"><option value="">Semua Bulan</option>' +
+          BULAN_LIST.map(function (b) { return '<option value="' + b[0] + '">' + b[1] + '</option>'; }).join('') +
+          '    </select></div>' +
+          '    <div class="field"><label>Periode Tahun</label><select id="lap-thn" class="input"><option value="">Semua Tahun</option>' +
+          ['2026', '2027', '2028', '2029', '2030'].map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join('') +
+          '    </select></div>' +
           '    <div class="field"><label>Rentang Tanggal (Dari)</label><input id="lap-dari" type="date" class="input" value="' + esc(ctx.state.dari || '') + '"></div>' +
           '    <div class="field"><label>Rentang Tanggal (Sampai)</label><input id="lap-sampai" type="date" class="input" value="' + esc(ctx.state.sampai || '') + '"></div>' +
-          '    <div class="field"><label>Filter Status</label><select id="lap-st" class="input"><option value="">Semua Status</option><option>Aktif</option><option>Normal</option><option>Draf</option><option>Pengganti</option><option>Dikirim</option><option>Siap Kirim</option><option>Dibatalkan</option></select></div>' +
+          '    <div class="field"><label>Filter Status</label><select id="lap-st" class="input"><option value="">Semua Status</option><option>Aktif</option><option>Normal</option><option>Draf</option><option>Pengganti</option><option>Dikirim</option><option>Siap Kirim</option><option>Belum Bayar</option><option>Lunas</option><option>Terverifikasi</option><option>Menunggu</option><option>Dibatalkan</option></select></div>' +
           '    <div style="display:flex;gap:10px">' +
           '      <button class="btn btn-primary" id="exp-xlsx" style="flex:1">' + window.svgIcon('download') + ' Excel</button>' +
           '      <button class="btn btn-ghost" id="exp-pdf" style="flex:1">PDF Kop</button>' +
@@ -209,17 +221,44 @@
           '    <div style="display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600">' + window.svgIcon('eye') + '<span>Pratinjau Tabel Laporan: <span style="color:var(--accent)">' + esc(kat.label) + '</span></span></div>' +
           '    <span id="lap-cnt" class="badge badge-info">Menampilkan 0 baris data</span>' +
           '  </div>' +
-          '  <div style="overflow-x:auto"><table><thead><tr><th>NO. DOKUMEN</th><th>TANGGAL</th><th>PERIHAL / DESKRIPSI</th><th>PIHAK TERKAIT</th><th>STATUS</th><th style="text-align:right">NILAI TRANSAKSI (RP)</th></tr></thead><tbody id="lap-tb"></tbody><tfoot><tr style="background:rgba(0,212,255,0.06)"><td colspan="5" style="text-align:right;font-weight:700">Auto-Sum Total Nilai</td><td id="lap-sum" style="text-align:right;font-weight:700;color:var(--accent)">Rp 0</td></tr></tfoot></table></div>' +
+          '  <div style="overflow-x:auto"><table><thead><tr><th>NO. DOKUMEN</th><th>TANGGAL</th><th>PERIHAL / DESKRIPSI</th><th>PIHAK TERKAIT</th><th>STATUS</th><th style="text-align:right">NILAI TRANSAKSI (RP)</th></tr></thead><tbody id="lap-tb"></tbody><tfoot><tr style="background:rgba(0,212,255,0.06)"><td colspan="5" style="text-align:right;font-weight:700">Auto-Sum Total Nilai</td><td id="lap-sum" style="text-align:right;font-weight:700;color:var(--accent);white-space:nowrap">Rp 0</td></tr></tfoot></table></div>' +
           '</div>';
 
         var stEl = ctx.el.querySelector('#lap-st');
+        var blnEl = ctx.el.querySelector('#lap-bln');
+        var thnEl = ctx.el.querySelector('#lap-thn');
         if (ctx.state.st) stEl.value = ctx.state.st;
+        if (ctx.state.bln) blnEl.value = ctx.state.bln;
+        if (ctx.state.thn) thnEl.value = ctx.state.thn;
+
+        function getPeriodText() {
+          var dari = ctx.el.querySelector('#lap-dari').value;
+          var sampai = ctx.el.querySelector('#lap-sampai').value;
+          var bln = blnEl.value;
+          var thn = thnEl.value;
+          if (dari && sampai) return window.fmtTgl(dari) + ' s/d ' + window.fmtTgl(sampai);
+          if (dari) return 'Mulai ' + window.fmtTgl(dari);
+          if (sampai) return 's/d ' + window.fmtTgl(sampai);
+          if (bln || thn) {
+            var nmBln = '';
+            if (bln) {
+              var bObj = BULAN_LIST.find(function (x) { return x[0] === bln; });
+              nmBln = bObj ? bObj[1] : bln;
+            }
+            return [nmBln ? 'Bulan ' + nmBln : '', thn ? 'Tahun ' + thn : ''].filter(Boolean).join(' ');
+          }
+          return '';
+        }
 
         function getFiltered() {
           var dari = ctx.el.querySelector('#lap-dari').value;
           var sampai = ctx.el.querySelector('#lap-sampai').value;
+          var bln = blnEl.value;
+          var thn = thnEl.value;
           var st = (stEl.value || '').toLowerCase();
           return normRows.filter(function (r) {
+            if (thn && (!r.tgl || r.tgl.slice(0, 4) !== thn)) return false;
+            if (bln && (!r.tgl || r.tgl.slice(5, 7) !== bln)) return false;
             if (dari && r.tgl && r.tgl < dari) return false;
             if (sampai && r.tgl && r.tgl > sampai) return false;
             if (st && String(r.status).toLowerCase() !== st) return false;
@@ -233,7 +272,7 @@
           ctx.el.querySelector('#lap-cnt').textContent = 'Menampilkan ' + list.length + ' baris data';
           ctx.el.querySelector('#lap-sum').textContent = rp(total);
           ctx.el.querySelector('#lap-tb').innerHTML = list.map(function (r) {
-            return '<tr><td style="font-family:monospace;font-weight:600;color:var(--accent)">' + esc(r.no) + '</td><td style="color:var(--text-muted)">' + esc(window.fmtTgl(r.tgl)) + '</td><td>' + esc(r.perihal) + '</td><td><strong>' + esc(r.pihak) + '</strong></td><td><span class="badge badge-ok">' + esc(r.status) + '</span></td><td style="text-align:right;font-weight:600">' + (r.nilai ? rp(r.nilai) : '-') + '</td></tr>';
+            return '<tr><td style="font-family:monospace;font-weight:600;color:var(--accent)">' + esc(r.no) + '</td><td style="color:var(--text-muted);white-space:nowrap">' + esc(window.fmtTgl(r.tgl)) + '</td><td>' + esc(r.perihal) + '</td><td><strong>' + esc(r.pihak) + '</strong></td><td><span class="badge badge-ok">' + esc(r.status) + '</span></td><td style="text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums">' + (r.nilai ? rp(r.nilai) : '-') + '</td></tr>';
           }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Tidak ada data pada filter ini.</td></tr>';
         }
         drawLap();
@@ -242,19 +281,29 @@
           ctx.state.kat = el.getAttribute('data-lap-kat');
           R.tampilkan(true);
         });
-        ctx.on('change', '#lap-dari, #lap-sampai, #lap-st', function () {
+        ctx.on('change', '#lap-dari, #lap-sampai, #lap-st, #lap-bln, #lap-thn', function () {
           ctx.state.dari = ctx.el.querySelector('#lap-dari').value;
           ctx.state.sampai = ctx.el.querySelector('#lap-sampai').value;
+          ctx.state.bln = blnEl.value;
+          ctx.state.thn = thnEl.value;
           ctx.state.st = stEl.value;
           drawLap();
         });
         ctx.on('click', '#exp-xlsx', function () {
           if (!window.XLSX) return window.toast('Library SheetJS sedang dimuat...', 'err');
           var list = getFiltered();
+          var total = list.reduce(function (s, r) { return s + (r.nilai || 0); }, 0);
           var wb = window.XLSX.utils.book_new();
-          var ws = window.XLSX.utils.json_to_sheet(list.map(function (r) {
-            return { No_Dokumen: r.no, Tanggal: window.fmtTgl(r.tgl), Perihal: r.perihal, Pihak_Terkait: r.pihak, Status: r.status, Nilai_Rp: r.nilai };
-          }));
+          var xlRows = list.map(function (r) {
+            return { No_Dokumen: r.no, Tanggal: window.fmtTgl(r.tgl), Perihal: r.perihal, Pihak_Terkait: r.pihak, Status: r.status, Nilai_Rp: Number(r.nilai || 0) };
+          });
+          xlRows.push({ No_Dokumen: '', Tanggal: '', Perihal: '', Pihak_Terkait: '', Status: 'TOTAL NILAI', Nilai_Rp: total });
+          var ws = window.XLSX.utils.json_to_sheet(xlRows);
+          ws['!cols'] = [{ wch: 24 }, { wch: 13 }, { wch: 38 }, { wch: 26 }, { wch: 15 }, { wch: 20 }];
+          for (var ri = 2; ri <= xlRows.length + 1; ri++) {
+            var cRef = 'F' + ri;
+            if (ws[cRef] && typeof ws[cRef].v === 'number') ws[cRef].z = '#,##0';
+          }
           window.XLSX.utils.book_append_sheet(wb, ws, kat.label.slice(0, 30));
           window.XLSX.writeFile(wb, 'Laporan_' + kat.label.replace(/\s+/g, '_') + '.xlsx');
           window.toast('File Excel berhasil diunduh!', 'ok');
@@ -268,9 +317,26 @@
           var orgTelp = br.orgPhone || '';
           var orgMail = br.orgEmail || '';
           var orgLogo = br.orgLogo || '';
-          var dari = ctx.el.querySelector('#lap-dari').value || '-';
-          var sampai = ctx.el.querySelector('#lap-sampai').value || '-';
+          var periodeTxt = getPeriodText();
           var stFilter = stEl.value || 'Semua Status';
+          var nowDt = new Date();
+          var dicetakStr = ('0' + nowDt.getDate()).slice(-2) + '-' + ('0' + (nowDt.getMonth() + 1)).slice(-2) + '-' + nowDt.getFullYear() + ' ' + ('0' + nowDt.getHours()).slice(-2) + ':' + ('0' + nowDt.getMinutes()).slice(-2);
+
+          var ttdOptsHtml = '<option value="">-- Kosongkan (Garis) --</option>' +
+            pjbs.map(function (p) {
+              var lbl = p.nama + (p.jabatan ? ' (' + p.jabatan + ')' : '');
+              return '<option value="' + esc(p.id) + '">' + esc(lbl) + '</option>';
+            }).join('');
+
+          function getPjbObj(id) {
+            return pjbs.find(function (p) { return p.id === id; }) || null;
+          }
+          function sigCellHtml(pjb) {
+            return '<div style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:68px">' +
+              (pjb ? '<div style="margin-top:44px;font-weight:700;text-decoration:underline;font-size:11.5px">' + esc(pjb.nama) + '</div><div style="font-size:10.5px;color:#475569">' + esc(pjb.jabatan || '') + '</div>'
+                   : '<div style="margin-top:52px;width:130px;border-bottom:1px solid #0f172a"></div>') +
+              '</div>';
+          }
 
           var bodyRows = list.map(function (r, idx) {
             return '<tr>' +
@@ -279,43 +345,65 @@
               '<td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + esc(window.fmtTgl(r.tgl)) + '</td>' +
               '<td style="border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.perihal) + '</td>' +
               '<td style="border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.pihak) + '</td>' +
-              '<td style="text-align:center;border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.status) + '</td>' +
-              '<td style="text-align:right;border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + (r.nilai ? rp(r.nilai) : '-') + '</td>' +
+              '<td style="text-align:center;border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + esc(r.status) + '</td>' +
+              '<td style="text-align:right;border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap;font-variant-numeric:tabular-nums">' + (r.nilai ? rp(r.nilai) : '-') + '</td>' +
               '</tr>';
           }).join('') || '<tr><td colspan="7" style="text-align:center;border:1px solid #cbd5e1;padding:12px;color:#64748b">Tidak ada data pada filter ini.</td></tr>';
 
-          var kopHtml =
-            '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:14px">' +
-            (orgLogo ? '<img src="' + esc(orgLogo) + '" alt="Logo" style="height:56px;max-width:96px;object-fit:contain">' : '') +
-            '  <div>' +
-            '    <div style="font-size:17px;font-weight:800;letter-spacing:0.02em;color:#0f172a">' + esc(orgNama) + '</div>' +
-            (orgAlm ? '<div style="font-size:11.5px;color:#334155">' + esc(orgAlm) + '</div>' : '') +
-            ((orgTelp || orgMail) ? '<div style="font-size:11.5px;color:#334155">' + [orgTelp ? 'Telp: ' + esc(orgTelp) : '', orgMail ? 'Email: ' + esc(orgMail) : ''].filter(Boolean).join(' | ') + '</div>' : '') +
-            '  </div>' +
-            '</div>' +
-            '<div style="text-align:center;margin-bottom:14px">' +
-            '  <div style="font-size:15px;font-weight:800;text-decoration:underline;color:#0f172a">LAPORAN ' + esc(kat.label.toUpperCase()) + '</div>' +
-            '  <div style="font-size:11.5px;color:#475569;margin-top:3px">Periode: ' + esc(window.fmtTgl(dari)) + ' s/d ' + esc(window.fmtTgl(sampai)) + ' | Status: ' + esc(stFilter) + ' | Total Data: ' + list.length + ' baris</div>' +
-            '</div>' +
-            '<table style="width:100%;border-collapse:collapse;font-size:11.5px;color:#0f172a">' +
-            '  <thead><tr style="background:#f1f5f9">' +
-            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;width:36px">NO</th>' +
-            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">NO. DOKUMEN</th>' +
-            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">TANGGAL</th>' +
-            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">PERIHAL / DESKRIPSI</th>' +
-            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">PIHAK TERKAIT</th>' +
-            '    <th style="border:1px solid #cbd5e1;padding:7px 8px">STATUS</th>' +
-            '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right">NILAI (RP)</th>' +
-            '  </tr></thead>' +
-            '  <tbody>' + bodyRows + '</tbody>' +
-            '  <tfoot><tr style="background:#f8fafc;font-weight:700">' +
-            '    <td colspan="6" style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right">Auto-Sum Total Nilai</td>' +
-            '    <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right">' + rp(total) + '</td>' +
-            '  </tr></tfoot>' +
-            '</table>';
+          function buildKopHtml() {
+            var p1 = getPjbObj(ctx.state.ttd1 || '');
+            var p2 = getPjbObj(ctx.state.ttd2 || '');
+            var p3 = getPjbObj(ctx.state.ttd3 || '');
+            var p4 = getPjbObj(ctx.state.ttd4 || '');
+            var metaArr = [
+              periodeTxt ? ('Periode: ' + esc(periodeTxt)) : '',
+              'Status: ' + esc(stFilter),
+              'Total Data: ' + list.length + ' baris'
+            ].filter(Boolean);
+            return '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:14px">' +
+              (orgLogo ? '<img src="' + esc(orgLogo) + '" alt="Logo" style="height:56px;max-width:96px;object-fit:contain">' : '') +
+              '  <div>' +
+              '    <div style="font-size:17px;font-weight:800;letter-spacing:0.02em;color:#0f172a">' + esc(orgNama) + '</div>' +
+              (orgAlm ? '<div style="font-size:11.5px;color:#334155">' + esc(orgAlm) + '</div>' : '') +
+              ((orgTelp || orgMail) ? '<div style="font-size:11.5px;color:#334155">' + [orgTelp ? 'Telp: ' + esc(orgTelp) : '', orgMail ? 'Email: ' + esc(orgMail) : ''].filter(Boolean).join(' | ') + '</div>' : '') +
+              '  </div>' +
+              '</div>' +
+              '<div style="text-align:center;margin-bottom:14px">' +
+              '  <div style="font-size:15px;font-weight:800;text-decoration:underline;color:#0f172a">LAPORAN ' + esc(kat.label.toUpperCase()) + '</div>' +
+              '  <div style="font-size:11.5px;color:#475569;margin-top:3px">' + metaArr.join(' | ') + '</div>' +
+              '</div>' +
+              '<table style="width:100%;border-collapse:collapse;font-size:11.5px;color:#0f172a">' +
+              '  <thead><tr style="background:#f1f5f9">' +
+              '    <th style="border:1px solid #cbd5e1;padding:7px 8px;width:36px">NO</th>' +
+              '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">NO. DOKUMEN</th>' +
+              '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">TANGGAL</th>' +
+              '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">PERIHAL / DESKRIPSI</th>' +
+              '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left">PIHAK TERKAIT</th>' +
+              '    <th style="border:1px solid #cbd5e1;padding:7px 8px">STATUS</th>' +
+              '    <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;min-width:120px">NILAI (RP)</th>' +
+              '  </tr></thead>' +
+              '  <tbody>' + bodyRows + '</tbody>' +
+              '  <tfoot><tr style="background:#f8fafc;font-weight:700">' +
+              '    <td colspan="6" style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right">Auto-Sum Total Nilai</td>' +
+              '    <td style="border:1px solid #cbd5e1;padding:7px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">' + rp(total) + '</td>' +
+              '  </tr></tfoot>' +
+              '</table>' +
+              '<div style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:20px;margin-top:26px;text-align:center;font-size:11.5px;color:#0f172a">' +
+              '  <div><div style="font-weight:600">Disetujui</div>' + sigCellHtml(p1) + '</div>' +
+              '  <div><div style="font-weight:600">Diketahui</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">' + sigCellHtml(p2) + sigCellHtml(p3) + '</div></div>' +
+              '  <div><div style="font-weight:600">Dibuat</div>' + sigCellHtml(p4) + '</div>' +
+              '</div>' +
+              '<div style="margin-top:18px;font-size:10.5px;color:#64748b">Dicetak pada: ' + esc(dicetakStr) + '</div>';
+          }
 
           window.showModal('Pratinjau Cetak PDF Kop: ' + kat.label,
-            '<div style="background:#fff;color:#0f172a;padding:22px;border-radius:10px;max-height:62vh;overflow:auto">' + kopHtml + '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px">' +
+            '  <div class="field"><label style="font-size:11.5px">Disetujui</label><select id="lap-ttd-1" class="input" style="min-height:36px">' + ttdOptsHtml + '</select></div>' +
+            '  <div class="field"><label style="font-size:11.5px">Diketahui (1)</label><select id="lap-ttd-2" class="input" style="min-height:36px">' + ttdOptsHtml + '</select></div>' +
+            '  <div class="field"><label style="font-size:11.5px">Diketahui (2)</label><select id="lap-ttd-3" class="input" style="min-height:36px">' + ttdOptsHtml + '</select></div>' +
+            '  <div class="field"><label style="font-size:11.5px">Dibuat</label><select id="lap-ttd-4" class="input" style="min-height:36px">' + ttdOptsHtml + '</select></div>' +
+            '</div>' +
+            '<div id="lap-preview-sheet" style="background:#fff;color:#0f172a;padding:22px;border-radius:10px;max-height:54vh;overflow:auto">' + buildKopHtml() + '</div>' +
             '<div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px">' +
             '  <button class="btn btn-ghost" onclick="closeModal()">Tutup</button>' +
             '  <button class="btn btn-secondary" id="lap-pdf-print">' + window.svgIcon('print') + ' Cetak / Save PDF</button>' +
@@ -323,10 +411,21 @@
             '</div>', true
           );
 
+          ['1', '2', '3', '4'].forEach(function (n) {
+            var sEl = document.getElementById('lap-ttd-' + n);
+            if (!sEl) return;
+            if (ctx.state['ttd' + n]) sEl.value = ctx.state['ttd' + n];
+            sEl.onchange = function () {
+              ctx.state['ttd' + n] = sEl.value;
+              var sh = document.getElementById('lap-preview-sheet');
+              if (sh) sh.innerHTML = buildKopHtml();
+            };
+          });
+
           document.getElementById('lap-pdf-print').onclick = function () {
             var w = window.open('', '_blank');
             if (!w) return window.toast('Izinkan popup browser untuk mencetak.', 'err');
-            w.document.write('<!DOCTYPE html><html><head><title>Laporan ' + esc(kat.label) + '</title><style>body{font-family:Arial,sans-serif;margin:20px;color:#0f172a}@media print{@page{size:A4 landscape;margin:12mm}}</style></head><body>' + kopHtml + '</body></html>');
+            w.document.write('<!DOCTYPE html><html><head><title>Laporan ' + esc(kat.label) + '</title><style>body{font-family:Arial,sans-serif;margin:20px;color:#0f172a}@media print{@page{size:A4 landscape;margin:12mm}}</style></head><body>' + buildKopHtml() + '</body></html>');
             w.document.close();
             setTimeout(function () { w.print(); }, 250);
           };
@@ -337,34 +436,42 @@
             doc.setFontSize(14); doc.setFont(undefined, 'bold');
             doc.text(orgNama + ' — LAPORAN ' + kat.label.toUpperCase(), 14, 16);
             doc.setFontSize(9); doc.setFont(undefined, 'normal');
-            doc.text('Periode: ' + window.fmtTgl(dari) + ' s/d ' + window.fmtTgl(sampai) + ' | Status: ' + stFilter + ' | Total: ' + list.length + ' baris | Auto-Sum: ' + rp(total), 14, 22);
+            var subArr = [
+              periodeTxt ? ('Periode: ' + periodeTxt) : '',
+              'Status: ' + stFilter,
+              'Total: ' + list.length + ' baris',
+              'Auto-Sum: ' + rp(total)
+            ].filter(Boolean);
+            doc.text(subArr.join(' | '), 14, 22);
             doc.line(14, 25, 283, 25);
 
             var y = 32;
             function drawHeader() {
               doc.setFillColor(241, 245, 249);
               doc.rect(14, y - 5, 269, 7, 'F');
+              doc.setDrawColor(203, 213, 225);
+              doc.rect(14, y - 5, 269, 7);
               doc.setFontSize(8.5); doc.setFont(undefined, 'bold');
               doc.text('NO', 16, y);
               doc.text('NO. DOKUMEN', 25, y);
-              doc.text('TANGGAL', 72, y);
+              doc.text('TANGGAL', 73, y);
               doc.text('PERIHAL / DESKRIPSI', 98, y);
-              doc.text('PIHAK TERKAIT', 178, y);
-              doc.text('STATUS', 228, y);
+              doc.text('PIHAK TERKAIT', 172, y);
+              doc.text('STATUS', 222, y);
               doc.text('NILAI (RP)', 281, y, { align: 'right' });
-              y += 6;
+              y += 6.5;
               doc.setFont(undefined, 'normal');
             }
             drawHeader();
             list.forEach(function (r, idx) {
-              if (y > 188) { doc.addPage(); y = 18; drawHeader(); }
+              if (y > 186) { doc.addPage(); y = 18; drawHeader(); }
               doc.setFontSize(8);
               doc.text(String(idx + 1), 16, y);
-              doc.text(String(r.no || '-').slice(0, 26), 25, y);
-              doc.text(window.fmtTgl(r.tgl), 72, y);
-              doc.text(String(r.perihal || '-').slice(0, 44), 98, y);
-              doc.text(String(r.pihak || '-').slice(0, 26), 178, y);
-              doc.text(String(r.status || '-').slice(0, 14), 228, y);
+              doc.text(String(r.no || '-').slice(0, 24), 25, y);
+              doc.text(window.fmtTgl(r.tgl), 73, y);
+              doc.text(String(r.perihal || '-').slice(0, 40), 98, y);
+              doc.text(String(r.pihak || '-').slice(0, 25), 172, y);
+              doc.text(String(r.status || '-').slice(0, 14), 222, y);
               doc.text(r.nilai ? rp(r.nilai) : '-', 281, y, { align: 'right' });
               doc.setDrawColor(226, 232, 240);
               doc.line(14, y + 2, 283, y + 2);
@@ -372,6 +479,32 @@
             });
             doc.setFont(undefined, 'bold');
             doc.text('Auto-Sum Total Nilai: ' + rp(total), 281, y + 3, { align: 'right' });
+            y += 14;
+            if (y > 165) { doc.addPage(); y = 22; }
+            doc.setFontSize(9);
+            doc.text('Disetujui', 42, y, { align: 'center' });
+            doc.text('Diketahui', 148, y, { align: 'center' });
+            doc.text('Dibuat', 252, y, { align: 'center' });
+            var yLine = y + 20;
+            var sArr = [
+              { p: getPjbObj(ctx.state.ttd1 || ''), x: 42 },
+              { p: getPjbObj(ctx.state.ttd2 || ''), x: 118 },
+              { p: getPjbObj(ctx.state.ttd3 || ''), x: 178 },
+              { p: getPjbObj(ctx.state.ttd4 || ''), x: 252 }
+            ];
+            sArr.forEach(function (it) {
+              if (it.p) {
+                doc.setFont(undefined, 'bold');
+                doc.text(String(it.p.nama || ''), it.x, yLine, { align: 'center' });
+                doc.setFont(undefined, 'normal'); doc.setFontSize(8);
+                doc.text(String(it.p.jabatan || ''), it.x, yLine + 4, { align: 'center' });
+                doc.setFontSize(9);
+              } else {
+                doc.line(it.x - 20, yLine, it.x + 20, yLine);
+              }
+            });
+            doc.setFont(undefined, 'normal'); doc.setFontSize(8);
+            doc.text('Dicetak pada: ' + dicetakStr, 14, yLine + 14);
             doc.save('Laporan_' + kat.label.replace(/\s+/g, '_') + '.pdf');
             window.toast('PDF Kop Surat berhasil diunduh!', 'ok');
           };
