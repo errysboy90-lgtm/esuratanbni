@@ -63,7 +63,7 @@
           ctx.el.querySelector('#rad-tb').innerHTML = list.map(function (r) {
             var cls = r.hari_sisa < 0 ? 'badge-err' : r.hari_sisa <= 30 ? 'badge-warn' : 'badge-ok';
             var txt = r.hari_sisa < 0 ? 'Expired (' + r.hari_sisa + ' Hari)' : r.hari_sisa + ' Hari Lagi';
-            return '<tr><td style="font-weight:600">' + esc(r.perihal) + '</td><td style="color:var(--text-muted)">' + esc(r.jenis_dokumen) + '</td><td style="font-family:monospace">' + esc(r.nomor) + '</td><td style="color:var(--text-muted)">' + esc(r.expired_date) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td>' +
+            return '<tr><td style="font-weight:600">' + esc(r.perihal) + '</td><td style="color:var(--text-muted)">' + esc(r.jenis_dokumen) + '</td><td style="font-family:monospace">' + esc(r.nomor) + '</td><td style="color:var(--text-muted)">' + esc(window.fmtTgl(r.expired_date)) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td>' +
               '<td style="text-align:right"><button class="btn btn-ghost btn-sm" data-view-rad="' + esc(r.id) + '">' + window.svgIcon('eye') + ' View</button></td></tr>';
           }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Tidak ada dokumen yang sesuai filter.</td></tr>';
         }
@@ -87,7 +87,7 @@
             '<div style="display:grid;gap:10px;font-size:13.5px">' +
             '  <div><span style="color:var(--text-muted)">Perihal:</span><br><strong>' + esc(r.perihal) + '</strong></div>' +
             '  <div><span style="color:var(--text-muted)">Jenis &amp; Nomor:</span><br>' + esc(r.jenis_dokumen) + ' · <strong style="font-family:monospace">' + esc(r.nomor) + '</strong></div>' +
-            '  <div><span style="color:var(--text-muted)">Tanggal Berakhir:</span><br><strong>' + esc(r.expired_date) + '</strong> (' + (r.hari_sisa < 0 ? 'Expired ' + Math.abs(r.hari_sisa) + ' hari' : r.hari_sisa + ' hari lagi') + ')</div>' +
+            '  <div><span style="color:var(--text-muted)">Tanggal Berakhir:</span><br><strong>' + esc(window.fmtTgl(r.expired_date)) + '</strong> (' + (r.hari_sisa < 0 ? 'Expired ' + Math.abs(r.hari_sisa) + ' hari' : r.hari_sisa + ' hari lagi') + ')</div>' +
             '</div>'
           );
         });
@@ -127,7 +127,7 @@
                    (!st || String(r.status).toLowerCase() === st);
           });
           ctx.el.querySelector('#arc-tb').innerHTML = filtered.map(function (r) {
-            return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong></td><td>' + esc(r.jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(r.tanggal_terbit) + '</td><td><span class="badge badge-info">' + esc(r.status) + '</span></td></tr>';
+            return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong></td><td>' + esc(r.jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(window.fmtTgl(r.tanggal_terbit)) + '</td><td><span class="badge badge-info">' + esc(r.status) + '</span></td></tr>';
           }).join('');
         }
         draw();
@@ -233,7 +233,7 @@
           ctx.el.querySelector('#lap-cnt').textContent = 'Menampilkan ' + list.length + ' baris data';
           ctx.el.querySelector('#lap-sum').textContent = rp(total);
           ctx.el.querySelector('#lap-tb').innerHTML = list.map(function (r) {
-            return '<tr><td style="font-family:monospace;font-weight:600;color:var(--accent)">' + esc(r.no) + '</td><td style="color:var(--text-muted)">' + esc(r.tgl || '-') + '</td><td>' + esc(r.perihal) + '</td><td><strong>' + esc(r.pihak) + '</strong></td><td><span class="badge badge-ok">' + esc(r.status) + '</span></td><td style="text-align:right;font-weight:600">' + (r.nilai ? rp(r.nilai) : '-') + '</td></tr>';
+            return '<tr><td style="font-family:monospace;font-weight:600;color:var(--accent)">' + esc(r.no) + '</td><td style="color:var(--text-muted)">' + esc(window.fmtTgl(r.tgl)) + '</td><td>' + esc(r.perihal) + '</td><td><strong>' + esc(r.pihak) + '</strong></td><td><span class="badge badge-ok">' + esc(r.status) + '</span></td><td style="text-align:right;font-weight:600">' + (r.nilai ? rp(r.nilai) : '-') + '</td></tr>';
           }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Tidak ada data pada filter ini.</td></tr>';
         }
         drawLap();
@@ -253,7 +253,7 @@
           var list = getFiltered();
           var wb = window.XLSX.utils.book_new();
           var ws = window.XLSX.utils.json_to_sheet(list.map(function (r) {
-            return { No_Dokumen: r.no, Tanggal: r.tgl, Perihal: r.perihal, Pihak_Terkait: r.pihak, Status: r.status, Nilai_Rp: r.nilai };
+            return { No_Dokumen: r.no, Tanggal: window.fmtTgl(r.tgl), Perihal: r.perihal, Pihak_Terkait: r.pihak, Status: r.status, Nilai_Rp: r.nilai };
           }));
           window.XLSX.utils.book_append_sheet(wb, ws, kat.label.slice(0, 30));
           window.XLSX.writeFile(wb, 'Laporan_' + kat.label.replace(/\s+/g, '_') + '.xlsx');
@@ -276,7 +276,7 @@
             return '<tr>' +
               '<td style="text-align:center;border:1px solid #cbd5e1;padding:6px 8px">' + (idx + 1) + '</td>' +
               '<td style="font-family:monospace;border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + esc(r.no) + '</td>' +
-              '<td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + esc(r.tgl || '-') + '</td>' +
+              '<td style="border:1px solid #cbd5e1;padding:6px 8px;white-space:nowrap">' + esc(window.fmtTgl(r.tgl)) + '</td>' +
               '<td style="border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.perihal) + '</td>' +
               '<td style="border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.pihak) + '</td>' +
               '<td style="text-align:center;border:1px solid #cbd5e1;padding:6px 8px">' + esc(r.status) + '</td>' +
@@ -295,7 +295,7 @@
             '</div>' +
             '<div style="text-align:center;margin-bottom:14px">' +
             '  <div style="font-size:15px;font-weight:800;text-decoration:underline;color:#0f172a">LAPORAN ' + esc(kat.label.toUpperCase()) + '</div>' +
-            '  <div style="font-size:11.5px;color:#475569;margin-top:3px">Periode: ' + esc(dari) + ' s/d ' + esc(sampai) + ' | Status: ' + esc(stFilter) + ' | Total Data: ' + list.length + ' baris</div>' +
+            '  <div style="font-size:11.5px;color:#475569;margin-top:3px">Periode: ' + esc(window.fmtTgl(dari)) + ' s/d ' + esc(window.fmtTgl(sampai)) + ' | Status: ' + esc(stFilter) + ' | Total Data: ' + list.length + ' baris</div>' +
             '</div>' +
             '<table style="width:100%;border-collapse:collapse;font-size:11.5px;color:#0f172a">' +
             '  <thead><tr style="background:#f1f5f9">' +
@@ -337,7 +337,7 @@
             doc.setFontSize(14); doc.setFont(undefined, 'bold');
             doc.text(orgNama + ' — LAPORAN ' + kat.label.toUpperCase(), 14, 16);
             doc.setFontSize(9); doc.setFont(undefined, 'normal');
-            doc.text('Periode: ' + dari + ' s/d ' + sampai + ' | Status: ' + stFilter + ' | Total: ' + list.length + ' baris | Auto-Sum: ' + rp(total), 14, 22);
+            doc.text('Periode: ' + window.fmtTgl(dari) + ' s/d ' + window.fmtTgl(sampai) + ' | Status: ' + stFilter + ' | Total: ' + list.length + ' baris | Auto-Sum: ' + rp(total), 14, 22);
             doc.line(14, 25, 283, 25);
 
             var y = 32;
@@ -361,7 +361,7 @@
               doc.setFontSize(8);
               doc.text(String(idx + 1), 16, y);
               doc.text(String(r.no || '-').slice(0, 26), 25, y);
-              doc.text(String(r.tgl || '-').slice(0, 10), 72, y);
+              doc.text(window.fmtTgl(r.tgl), 72, y);
               doc.text(String(r.perihal || '-').slice(0, 44), 98, y);
               doc.text(String(r.pihak || '-').slice(0, 26), 178, y);
               doc.text(String(r.status || '-').slice(0, 14), 228, y);
@@ -661,7 +661,7 @@
         ctx.el.innerHTML =
           '<div class="glass-card"><div class="tbl-wrap"><table><thead><tr><th>Waktu</th><th>Aksi</th><th>Tabel</th><th>Perubahan</th><th>User</th></tr></thead><tbody>' +
           rows.map(function (r) {
-            return '<tr><td style="font-size:12px">' + esc(r.timestamp) + '</td><td><span class="badge badge-info">' + esc(r.action) + '</span></td><td>' + esc(r.sheet_affected) + '</td><td>' + esc(r.field_changed) + ': ' + esc(r.new_value) + '</td><td>' + esc(r.user_email) + '</td></tr>';
+            return '<tr><td style="font-size:12px">' + esc(window.fmtTgl(r.timestamp)) + '</td><td><span class="badge badge-info">' + esc(r.action) + '</span></td><td>' + esc(r.sheet_affected) + '</td><td>' + esc(r.field_changed) + ': ' + esc(r.new_value) + '</td><td>' + esc(r.user_email) + '</td></tr>';
           }).join('') +
           '</tbody></table></div></div>';
       });

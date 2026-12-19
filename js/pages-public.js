@@ -99,7 +99,7 @@
       '          </div>' +
       '          <dl class="lp-dl">' +
       '            <div class="lp-dl-row"><dt style="opacity:0.7">Nomor</dt><dd style="margin:0;font-family:monospace;font-weight:700">SK-001/UMKM-BNI/XII/2026</dd></div>' +
-      '            <div class="lp-dl-row"><dt style="opacity:0.7">Tanggal Terbit</dt><dd style="margin:0;font-weight:600">2026-12-01</dd></div>' +
+      '            <div class="lp-dl-row"><dt style="opacity:0.7">Tanggal Terbit</dt><dd style="margin:0;font-weight:600">01-12-2026</dd></div>' +
       '            <div class="lp-dl-row"><dt style="opacity:0.7">Perihal</dt><dd style="margin:0;font-weight:600">Penetapan Tim Pengadaan Barang Jasa 2026</dd></div>' +
       '            <div class="lp-dl-row"><dt style="opacity:0.7">Penerbit</dt><dd style="margin:0;font-weight:600">Super Admin</dd></div>' +
       '            <div class="lp-dl-row"><dt style="opacity:0.7">Status</dt><dd style="margin:0"><span style="padding:2px 10px;border-radius:4px;font-size:12px;font-weight:700;background:#d1fae5;color:#065f46">Aktif</span></dd></div>' +
@@ -194,11 +194,11 @@
         '</div>' +
         '<dl class="lp-dl">' +
         '  <div class="lp-dl-row"><dt style="opacity:0.7">Nomor</dt><dd style="margin:0;font-family:monospace;font-weight:700">' + window.esc(r.nomor) + '</dd></div>' +
-        '  <div class="lp-dl-row"><dt style="opacity:0.7">Tanggal Terbit</dt><dd style="margin:0;font-weight:600">' + window.esc(r.tanggal_terbit) + '</dd></div>' +
+        '  <div class="lp-dl-row"><dt style="opacity:0.7">Tanggal Terbit</dt><dd style="margin:0;font-weight:600">' + window.esc(window.fmtTgl(r.tanggal_terbit)) + '</dd></div>' +
         '  <div class="lp-dl-row"><dt style="opacity:0.7">Perihal</dt><dd style="margin:0;font-weight:600">' + window.esc(r.perihal) + '</dd></div>' +
         '  <div class="lp-dl-row"><dt style="opacity:0.7">Penerbit</dt><dd style="margin:0;font-weight:600">' + window.esc(r.penerbit) + '</dd></div>' +
         '  <div class="lp-dl-row"><dt style="opacity:0.7">Status</dt><dd style="margin:0"><span style="padding:2px 10px;border-radius:4px;font-size:12px;font-weight:700;background:#d1fae5;color:#065f46">' + window.esc(r.status) + '</span></dd></div>' +
-        '  <div class="lp-dl-row"><dt style="opacity:0.7">Masa Berlaku</dt><dd style="margin:0;font-weight:600">' + window.esc(r.expired_date || '-') + '</dd></div>' +
+        '  <div class="lp-dl-row"><dt style="opacity:0.7">Masa Berlaku</dt><dd style="margin:0;font-weight:600">' + window.esc(window.fmtTgl(r.expired_date)) + '</dd></div>' +
         '</dl>';
     }).catch(function (err) {
       window.toast(err.message, 'err');
@@ -334,7 +334,7 @@
           '    <div><span style="color:var(--text-muted)">1. Nomor Surat:</span> <strong style="font-family:monospace">' + window.esc(r.nomor) + '</strong></div>' +
           '    <div><span style="color:var(--text-muted)">2. Perihal:</span> <strong>' + window.esc(r.perihal || '-') + '</strong></div>' +
           '    <div><span style="color:var(--text-muted)">3. Kepada:</span> <strong>' + window.esc(r.tujuan || '-') + '</strong></div>' +
-          '    <div><span style="color:var(--text-muted)">4. Tanggal Surat:</span> <strong>' + window.esc(r.tanggal_terbit || '-') + '</strong></div>' +
+          '    <div><span style="color:var(--text-muted)">4. Tanggal Surat:</span> <strong>' + window.esc(window.fmtTgl(r.tanggal_terbit)) + '</strong></div>' +
           '    <div><span style="color:var(--text-muted)">5. Penandatangan:</span> <strong>' + window.esc(r.penerbit || '-') + '</strong></div>' +
           '  </div>' +
           '</div>';

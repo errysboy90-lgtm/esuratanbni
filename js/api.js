@@ -331,4 +331,11 @@
   window.T = function (a, p, o) { return API.panggil(a, p, o); };
   window.hashData = hashData;
   window.debounce = debounce;
+  window.fmtTgl = function (val) {
+    if (!val) return '-';
+    var s = String(val).trim();
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(.*)$/);
+    if (m) return m[3] + '-' + m[2] + '-' + m[1] + (m[4] && m[4].length <= 6 ? m[4] : '');
+    return s;
+  };
 })();
