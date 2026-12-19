@@ -320,7 +320,11 @@
           var periodeTxt = getPeriodText();
           var stFilter = stEl.value || 'Semua Status';
           var nowDt = new Date();
-          var dicetakStr = ('0' + nowDt.getDate()).slice(-2) + '-' + ('0' + (nowDt.getMonth() + 1)).slice(-2) + '-' + nowDt.getFullYear() + ' ' + ('0' + nowDt.getHours()).slice(-2) + ':' + ('0' + nowDt.getMinutes()).slice(-2);
+          var BULAN_NAMA = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+          var jamStr = ('0' + nowDt.getHours()).slice(-2) + ':' + ('0' + nowDt.getMinutes()).slice(-2);
+          var tglCetakNama = ('0' + nowDt.getDate()).slice(-2) + ' ' + BULAN_NAMA[nowDt.getMonth()] + ' ' + nowDt.getFullYear();
+          var userLoginNama = (window.Sesi && window.Sesi.me && (window.Sesi.me.nama || window.Sesi.me.username || window.Sesi.me.email)) || 'User';
+          var dicetakStr = userLoginNama + ' (user) ' + jamStr + ' WIB ' + tglCetakNama;
 
           var ttdOptsHtml = '<option value="">-- Kosongkan (Garis) --</option>' +
             pjbs.map(function (p) {
@@ -995,16 +999,17 @@
           p = p || {};
           window.showModal(p.id ? 'Edit Pejabat Penanda Tangan' : 'Tambah Pejabat Penanda Tangan',
             '<div class="form-grid">' +
-            '  <div class="field"><label>Nama Pejabat</label><input id="pj-nm" class="input" value="' + esc(p.nama || '') + '" placeholder="Hendra Kusuma"></div>' +
-            '  <div class="field"><label>Gelar</label><input id="pj-gl" class="input" value="' + esc(p.gelar || '') + '" placeholder="S.E., M.M."></div>' +
-            '  <div class="field"><label>NIP / NIK</label><input id="pj-nip" class="input" value="' + esc(p.nip || '') + '" placeholder="198204152010011001"></div>' +
-            '  <div class="field"><label>Jabatan</label><input id="pj-jb" class="input" value="' + esc(p.jabatan || '') + '" placeholder="Direktur Operasional"></div>' +
-            '  <div class="field"><label>Email Google</label><input id="pj-em" type="email" class="input" value="' + esc(p.email || '') + '" placeholder="pejabat@umkm-bni.id"></div>' +
-            '  <div class="field"><label>PIN Otorisasi ' + (p.id ? '(kosongkan jika tetap)' : '(6 Digit)') + '</label><input id="pj-pin" type="password" maxlength="6" class="input" placeholder="123456"></div>' +
+            '  <div class="field"><label>Nama Pejabat</label><input id="pj-nm" type="text" autocomplete="off" data-lpignore="true" class="input" value="' + esc(p.nama || '') + '" placeholder="Hendra Kusuma"></div>' +
+            '  <div class="field"><label>Gelar</label><input id="pj-gl" type="text" autocomplete="off" class="input" value="' + esc(p.gelar || '') + '" placeholder="S.E., M.M."></div>' +
+            '  <div class="field"><label>NIP / NIK</label><input id="pj-nip" type="text" autocomplete="off" class="input" value="' + esc(p.nip || '') + '" placeholder="198204152010011001"></div>' +
+            '  <div class="field"><label>Jabatan</label><input id="pj-jb" type="text" autocomplete="off" class="input" value="' + esc(p.jabatan || '') + '" placeholder="Direktur Operasional"></div>' +
+            '  <div class="field"><label>Email Google (Opsional)</label><input id="pj-em" type="email" autocomplete="off" data-lpignore="true" class="input" value="' + esc(p.email || '') + '" placeholder="pejabat@umkm-bni.id"></div>' +
+            '  <div class="field"><label>PIN Otorisasi ' + (p.id ? '(kosongkan jika tetap)' : '(6 Digit)') + '</label><input id="pj-pin" type="password" autocomplete="new-password" data-lpignore="true" maxlength="6" class="input" placeholder="123456"></div>' +
             '  <div class="field"><label>Upload Tanda Tangan Digital (PNG/JPG)</label><input id="pj-ttd-file" type="file" accept="image/*" class="input"></div>' +
             '  <div class="field"><label>Upload Barcode Tanda Tangan (PNG/JPG)</label><input id="pj-bar-file" type="file" accept="image/*" class="input"></div>' +
             '</div><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="pj-save">Simpan Pejabat</button></div>'
           );
+          setTimeout(function () { var nmEl = document.getElementById('pj-nm'); if (nmEl) nmEl.focus(); }, 30);
           document.getElementById('pj-save').onclick = async function () {
             try {
               var ttdF = document.getElementById('pj-ttd-file').files[0];
