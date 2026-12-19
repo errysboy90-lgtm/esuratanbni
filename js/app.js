@@ -130,7 +130,7 @@
         '    <div class="sb-head">' +
         '      <div style="display:flex;align-items:center;gap:12px;min-width:0">' +
         '        <div class="sb-logo-box">' + window.svgIcon('contract') + '</div>' +
-        '        <div style="min-width:0"><div style="font-weight:700;font-size:15px;color:var(--primary);line-height:1.2">e-SURAT UMKM</div><div style="font-size:10px;font-weight:600;color:var(--text-muted);letter-spacing:0.06em">Admin Panel</div></div>' +
+        '        <div style="min-width:0"><div style="font-weight:700;font-size:15px;color:var(--primary);line-height:1.2">e-Surat BNI</div><div style="font-size:10px;font-weight:600;color:var(--text-muted);letter-spacing:0.06em">Admin Panel</div></div>' +
         '      </div>' +
         '      <button class="btn btn-ghost btn-sm menu-btn" id="sb-close">✕</button>' +
         '    </div>' +
@@ -147,7 +147,7 @@
         '    <header class="topbar">' +
         '      <div style="display:flex;align-items:center;gap:14px">' +
         '        <button class="btn btn-ghost btn-sm menu-btn" id="sb-open" aria-label="Buka Menu">' + window.svgIcon('menu') + '</button>' +
-        '        <nav class="hide-sm" style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="color:var(--text-muted)">e-SURAT</span><span style="color:var(--outline)">&gt;</span><span id="page-title" style="color:var(--primary);font-weight:600">Dashboard</span></nav>' +
+        '        <nav class="hide-sm" style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="color:var(--text-muted)">e-Surat BNI</span><span style="color:var(--outline)">&gt;</span><span id="page-title" style="color:var(--primary);font-weight:600">Dashboard</span></nav>' +
         '        <div class="hide-sm" style="position:relative;margin-left:10px">' +
         '          <span style="position:absolute;left:10px;top:9px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
         '          <input id="tb-global-search" name="esurat_global_q_' + Date.now() + '" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="tb-search" placeholder="Search documents, QR, users..." type="search">' +

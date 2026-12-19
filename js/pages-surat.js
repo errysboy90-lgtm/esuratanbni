@@ -98,9 +98,10 @@
           return '<tr><td style="font-weight:600;color:var(--primary)">' + esc(l.new_value || l.id) + '</td><td>' + esc(l.sheet_affected) + '</td><td style="color:var(--text-muted)">' + esc(String(l.timestamp || '').slice(0, 10)) + '</td><td>' + esc(actor) + '</td><td><span class="badge badge-ok">' + esc(l.action) + '</span></td></tr>';
         }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Belum ada aktivitas terbaru.</td></tr>';
 
+        var sapaan = (window.Sesi.boot && window.Sesi.boot.branding && window.Sesi.boot.branding.orgCode) || (window.Sesi.me && window.Sesi.me.nama) || 'Admin';
         ctx.el.innerHTML =
           '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px">' +
-          '  <div><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.02em;line-height:40px">Dashboard</h1><p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Real-time overview of correspondence, QR verifications, and operational metrics.</p></div>' +
+          '  <div><div style="font-size:12.5px;color:var(--text-muted);margin-bottom:2px">e-Surat BNI &rsaquo; <span style="color:var(--accent);font-weight:600">Dashboard</span></div><h1 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.02em;line-height:40px">Selamat Datang, ' + esc(sapaan) + '!</h1><p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Real-time overview of correspondence, QR verifications, and operational metrics.</p></div>' +
           '  <div class="glass-card" style="padding:8px 14px;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--text-muted)"><span>Tahun Buku 2026</span></div>' +
           '</div>' +
           '<section class="kpi-grid">' +
