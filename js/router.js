@@ -16,6 +16,7 @@
     { id: 'surat-masuk', label: 'Surat Masuk', icon: 'inbox', roles: ['Super Admin', 'Admin', 'Staf Administrasi'] },
     { id: 'surat-keluar', label: 'Surat Keluar & Template', icon: 'send', roles: ['Super Admin', 'Admin', 'Staf Administrasi'] },
     { id: 'surat-jalan', label: 'Surat Jalan Batch', icon: 'truck', roles: ['Super Admin', 'Admin', 'Staf Administrasi', 'Staf Gudang'] },
+    { id: 'studio-dokumen', label: 'Studio Dokumen', icon: 'contract', roles: ['Super Admin', 'Admin', 'Staf Administrasi'] },
     { group: 'Kontrak, Pajak & Arsip' },
     { id: 'kontrak-keluar', label: 'Kontrak Keluar', icon: 'contract', roles: ['Super Admin', 'Admin', 'Staf Administrasi'] },
     { id: 'kontrak-masuk', label: 'Kontrak Masuk', icon: 'contract', roles: ['Super Admin', 'Admin', 'Staf Administrasi'] },

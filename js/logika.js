@@ -342,6 +342,40 @@
     }
 
     if (a === 'de.template.list') return { ok: true, data: db.DE_Template };
+    if (a === 'tpl.list') {
+      db.TemplateDesain = db.TemplateDesain || [];
+      return { ok: true, data: p.jenis ? db.TemplateDesain.filter(function (t) { return t.Jenis === p.jenis; }) : db.TemplateDesain };
+    }
+    if (a === 'tpl.save') {
+      db.TemplateDesain = db.TemplateDesain || [];
+      var idT = p.TemplateID || uid('TPL');
+      var recT = Object.assign({ TemplateID: idT, Aktif: db.TemplateDesain.filter(function (t) { return t.Jenis === p.Jenis; }).length === 0 ? 'YA' : 'TIDAK', DiperbaruiPada: new Date().toISOString() }, p);
+      var idxT = db.TemplateDesain.findIndex(function (t) { return t.TemplateID === idT; });
+      if (idxT > -1) db.TemplateDesain[idxT] = recT; else db.TemplateDesain.push(recT);
+      save(db); return { ok: true, data: recT };
+    }
+    if (a === 'tpl.setAktif') {
+      db.TemplateDesain = db.TemplateDesain || [];
+      var tgt = db.TemplateDesain.find(function (t) { return t.TemplateID === p.TemplateID; });
+      if (tgt) db.TemplateDesain.filter(function (t) { return t.Jenis === tgt.Jenis; }).forEach(function (t) { t.Aktif = t.TemplateID === tgt.TemplateID ? 'YA' : 'TIDAK'; });
+      save(db); return { ok: true, data: { aktif: p.TemplateID } };
+    }
+    if (a === 'tpl.delete') {
+      db.TemplateDesain = (db.TemplateDesain || []).filter(function (t) { return t.TemplateID !== p.TemplateID; });
+      save(db); return { ok: true, data: { deleted: p.TemplateID } };
+    }
+    if (a === 'file.getDataUrl') return { ok: true, data: { dataUrl: p.url || '' } };
+    if (a === 'doc.studioData') {
+      db.TemplateDesain = db.TemplateDesain || [];
+      var jn = String(p.jenis || 'SURAT_KELUAR').toUpperCase();
+      var ukMap = { SURAT_KELUAR: [210, 297], SURAT_JALAN: [210, 297], TAGIHAN: [210, 148], LABEL: [70, 35] };
+      var rList = [];
+      if (jn === 'SURAT_KELUAR') rList = db.SuratKeluar.map(function (r) { return { id: r.id, nomor: r.nomor, jenis: r.jenis, kode_jenis: r.kode_jenis, tanggal: r.tanggal_terbit, perihal: r.perihal, tujuan: r.tujuan, penerbit: r.penerbit, status: r.status, qr: r.qr_code_data || r.nomor }; });
+      else if (jn === 'SURAT_JALAN' || jn === 'LABEL') rList = db.SuratJalan.map(function (r) { return { id: r.id, nomor: r.nomor_sj, tanggal: r.tanggal, penerima: r.penerima, alamat: r.alamat, kendaraan: r.kendaraan, supir: r.supir, perihal: r.perihal || ('Pengiriman ke ' + r.penerima), status: r.status, qr: r.nomor_sj }; });
+      else if (jn === 'TAGIHAN') rList = db.Tagihan.map(function (r) { return { id: r.TagihanID, nomor: r.TagihanID, nama: r.SubjekNama, tagihan: r.NamaTagihan, nominal: 'Rp ' + Number(r.Jumlah || 0).toLocaleString('id-ID'), status: r.Status, keterangan: r.Keterangan || '-', tanggal: r.TanggalTerbit, qr: r.TagihanID }; });
+      var tList = db.TemplateDesain.filter(function (t) { return t.Jenis === jn; });
+      return { ok: true, data: { jenis: jn, ukuran: ukMap[jn] || [210, 297], rows: rList, templates: tList, templateAktif: tList.find(function (t) { return t.Aktif === 'YA'; }) || tList[0] || null, orgName: (db.Settings[0] && db.Settings[0].org_name) || 'PT UMKM BNI SEJAHTERA', orgAddress: (db.Settings[0] && db.Settings[0].org_address) || '' } };
+    }
     if (a === 'de.pejabat.save') {
       if (p.id) {
         var ep = db.DE_Pejabat.find(function (x) { return x.id === p.id; });

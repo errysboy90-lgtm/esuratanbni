@@ -1,4 +1,4 @@
-const CACHE_NAME = 'esurat-bni-v3.5.3';
+const CACHE_NAME = 'esurat-bni-v3.5.4';
 const ASSETS = [
   '/',
   '/index.html',
@@ -9,9 +9,11 @@ const ASSETS = [
   '/js/router.js',
   '/js/logika.js',
   '/js/struk-printer.js',
+  '/js/docgen.js',
   '/js/pages-public.js',
   '/js/pages-surat.js',
   '/js/pages-ops.js',
+  '/js/studio.js',
   '/js/app.js'
 ];
 
