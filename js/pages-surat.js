@@ -26,7 +26,8 @@
     { kode: 'SU', nama: 'SU — Surat Undangan (SK)' },
     { kode: 'ST', nama: 'ST — Surat Tugas / Surat Keputusan Internal (SK)' },
     { kode: 'SK', nama: 'SK — Surat Keluar Umum (SK)' },
-    { kode: 'SBANK', nama: 'SBANK — Surat Bank (SK)' }
+    { kode: 'SBANK', nama: 'SBANK — Surat Bank (SK)' },
+    { kode: 'NT', nama: 'NT — Nota (SK)' }
   ];
 
   function badgeStatus(s) {
