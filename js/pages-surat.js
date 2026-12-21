@@ -282,14 +282,17 @@
             '<div class="glass-card">' +
             '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
             '    <input id="sk-q" name="sk_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
-            '    <button class="btn btn-primary" id="sk-add">' + window.svgIcon('plus') + ' Terbitkan Surat Keluar</button>' +
+            '    <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            '      <button class="btn btn-ghost btn-sm" id="sk-print-batch">' + window.svgIcon('print') + ' Print Batch</button>' +
+            '      <button class="btn btn-primary" id="sk-add">' + window.svgIcon('plus') + ' Terbitkan Surat Keluar</button>' +
+            '    </div>' +
             '  </div>' +
-            '  <div class="tbl-wrap"><table><thead><tr><th>Nomor Surat</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sk-tb"></tbody></table></div>' +
+            '  <div class="tbl-wrap"><table><thead><tr><th style="width:36px"><input type="checkbox" id="sk-chk-all" title="Pilih Semua"></th><th>Nomor Surat</th><th>Jenis</th><th>Perihal</th><th>Tgl Terbit</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="sk-tb"></tbody></table></div>' +
             '</div>';
 
           function drawSk(list) {
             ctx.el.querySelector('#sk-tb').innerHTML = list.map(function (r) {
-              return '<tr><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.nomor) + '" title="Salin Nomor">' + window.svgIcon('copy') + '</button></td>' +
+              return '<tr><td><input type="checkbox" class="sk-row-chk" value="' + esc(r.id) + '"></td><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.nomor) + '" title="Salin Nomor">' + window.svgIcon('copy') + '</button></td>' +
                 '<td>' + esc(r.kode_jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(window.fmtTgl(r.tanggal_terbit)) + '</td><td>' + badgeStatus(r.status) + '</td>' +
                 '<td><div style="display:flex;gap:6px">' +
                 '<button class="btn btn-secondary btn-sm" data-view-sk="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
@@ -299,9 +302,69 @@
                 (r.status !== 'Dibatalkan' ? '<button class="btn btn-ghost btn-sm" data-cancel-sk="' + esc(r.id) + '" title="Batalkan Nomor" style="color:var(--warning)">' + window.svgIcon('cancel') + '</button>' : '') +
                 '<button class="btn btn-danger btn-sm" data-del-sk="' + esc(r.id) + '" title="Hapus">' + window.svgIcon('trash') + '</button>' +
                 '</div></td></tr>';
-            }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Belum ada surat keluar.</td></tr>';
+            }).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--text-muted)">Belum ada surat keluar.</td></tr>';
           }
           drawSk(rows);
+
+          function printSkBatch(targets) {
+            if (!targets || !targets.length) return window.toast('Pilih minimal 1 dokumen untuk dicetak.', 'err');
+            var br = (window.Sesi && window.Sesi.boot && window.Sesi.boot.branding) || {};
+            var orgNama = br.orgName || 'PT UMKM BNI SEJAHTERA';
+            var orgAlm = br.orgAddress || '';
+            var orgTelp = br.orgPhone || '';
+            var orgMail = br.orgEmail || '';
+            var orgLogo = br.orgLogo || '';
+            var pagesHtml = targets.map(function (d, idx) {
+              var jTitle = String(d.kode_jenis || '').toUpperCase() === 'NT'
+                ? 'NOTA'
+                : String(d.jenis || 'SURAT KELUAR').replace(/^[A-Z]+\s*[—-]\s*/i, '').replace(/\s*\([^)]+\)\s*$/, '').toUpperCase();
+              return '<div class="sk-page" style="' + (idx < targets.length - 1 ? 'page-break-after:always;' : '') + 'padding:24px;color:#0f172a">' +
+                '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:18px">' +
+                (orgLogo ? '<img src="' + esc(orgLogo) + '" alt="Logo" style="height:58px;max-width:100px;object-fit:contain">' : '') +
+                '  <div>' +
+                '    <div style="font-size:18px;font-weight:800;letter-spacing:0.02em">' + esc(orgNama) + '</div>' +
+                (orgAlm ? '<div style="font-size:12px;color:#334155">' + esc(orgAlm) + '</div>' : '') +
+                ((orgTelp || orgMail) ? '<div style="font-size:12px;color:#334155">' + [orgTelp ? 'Telp: ' + esc(orgTelp) : '', orgMail ? 'Email: ' + esc(orgMail) : ''].filter(Boolean).join(' | ') + '</div>' : '') +
+                '  </div>' +
+                '</div>' +
+                '<div style="text-align:center;margin-bottom:20px">' +
+                '  <div style="font-size:16px;font-weight:800;text-decoration:underline;letter-spacing:0.05em">' + esc(jTitle) + '</div>' +
+                '  <div style="font-family:monospace;font-size:13px;margin-top:4px">Nomor: ' + esc(d.nomor) + '</div>' +
+                '</div>' +
+                '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px">' +
+                '  <tr><td style="width:140px;padding:5px 0;color:#475569">Tanggal</td><td style="padding:5px 0">: <strong>' + esc(window.fmtTgl(d.tanggal_terbit)) + '</strong></td></tr>' +
+                '  <tr><td style="padding:5px 0;color:#475569">Kepada Yth.</td><td style="padding:5px 0">: <strong>' + esc(d.tujuan || '-') + '</strong></td></tr>' +
+                '  <tr><td style="padding:5px 0;color:#475569;vertical-align:top">Perihal</td><td style="padding:5px 0">: <strong>' + esc(d.perihal || '-') + '</strong></td></tr>' +
+                '</table>' +
+                '<div style="min-height:140px;border:1px dashed #cbd5e1;border-radius:8px;padding:14px;font-size:12.5px;color:#334155;margin-bottom:32px">' +
+                '  Dokumen resmi diterbitkan melalui sistem e-Surat BNI dengan nomor <strong>' + esc(d.nomor) + '</strong>.' +
+                '</div>' +
+                '<div style="display:flex;justify-content:flex-end">' +
+                '  <div style="text-align:center;min-width:200px;font-size:12.5px">' +
+                '    <div>Hormat kami,</div>' +
+                '    <div style="font-weight:700;margin-top:2px">' + esc(orgNama) + '</div>' +
+                '    <div style="height:56px"></div>' +
+                '    <div style="font-weight:700;text-decoration:underline">' + esc(d.penerbit || '-') + '</div>' +
+                '  </div>' +
+                '</div>' +
+                '</div>';
+            }).join('');
+            var w = window.open('', '_blank');
+            if (!w) return window.toast('Izinkan popup browser untuk mencetak.', 'err');
+            w.document.write('<!DOCTYPE html><html><head><title>Cetak Batch Surat Keluar</title><style>body{font-family:Arial,sans-serif;margin:0;background:#fff;color:#0f172a}@media print{@page{size:A4 portrait;margin:12mm}}</style></head><body>' + pagesHtml + '</body></html>');
+            w.document.close();
+            setTimeout(function () { w.print(); }, 280);
+          }
+
+          ctx.on('change', '#sk-chk-all', function (e, el) {
+            ctx.el.querySelectorAll('.sk-row-chk').forEach(function (c) { c.checked = el.checked; });
+          });
+          ctx.on('click', '#sk-print-batch', function () {
+            var ids = [];
+            ctx.el.querySelectorAll('.sk-row-chk:checked').forEach(function (c) { ids.push(c.value); });
+            var targets = rows.filter(function (r) { return ids.indexOf(r.id) > -1; });
+            printSkBatch(targets);
+          });
 
           ctx.on('input', '#sk-q', function (e, el) {
             var q = el.value.toLowerCase();
@@ -427,23 +490,66 @@
               '  <div class="field"><label>Pejabat Penandatangan</label><select id="sk-pjb" class="input">' + pjbOptsSk + '</select></div>' +
               '  <div class="field form-full"><label>Perihal</label><input id="sk-per" class="input" placeholder="Perihal dokumen"></div>' +
               '  <div class="field form-full"><label>Tujuan / Penerima</label><input id="sk-tuj" class="input" placeholder="Nama instansi / divisi tujuan"></div>' +
+              '  <div id="sk-nt-batch-box" class="field form-full" style="display:none;border:1px solid rgba(0,212,255,0.28);border-radius:10px;padding:12px;background:rgba(15,23,42,0.45)">' +
+              '    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin:0">' +
+              '      <input type="checkbox" id="sk-nt-mm"> <span><strong>Mode Batch Nota (NT)</strong> &mdash; Terbitkan &amp; Cetak Banyak Tujuan Sekaligus</span>' +
+              '    </label>' +
+              '    <div id="sk-nt-mm-area" style="display:none;margin-top:10px">' +
+              '      <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px">Masukkan 1 tujuan per baris (pisahkan dengan | atau Tab): Kepada / Tujuan | Perihal (opsional)</label>' +
+              '      <textarea id="sk-nt-lines" class="input" rows="4" placeholder="PT PLN UP2K Kalsel | Nota Tagihan Layanan&#10;PT PLN UP2K Kalteng | Nota Pengiriman Barang"></textarea>' +
+              '    </div>' +
+              '  </div>' +
               '</div>' +
               '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="sk-save">Terbitkan Nomor Atomik</button></div>'
             );
-            document.getElementById('sk-save').onclick = function () {
+            var selJenis = document.getElementById('sk-jenis');
+            var ntBox = document.getElementById('sk-nt-batch-box');
+            var ntChk = document.getElementById('sk-nt-mm');
+            var ntArea = document.getElementById('sk-nt-mm-area');
+            function toggleNtBox() {
+              if (ntBox) ntBox.style.display = selJenis.value === 'NT' ? 'block' : 'none';
+            }
+            toggleNtBox();
+            selJenis.onchange = toggleNtBox;
+            if (ntChk && ntArea) {
+              ntChk.onchange = function () { ntArea.style.display = ntChk.checked ? 'block' : 'none'; };
+            }
+            document.getElementById('sk-save').onclick = async function () {
               var sel = document.getElementById('sk-jenis');
-              window.T('suratKeluar.create', {
+              var baseP = {
                 kode_jenis: sel.value, jenis: sel.options[sel.selectedIndex].text,
                 tanggal_terbit: document.getElementById('sk-tgl').value,
                 expired_days: 365,
-                penerbit: document.getElementById('sk-pjb').value,
-                perihal: document.getElementById('sk-per').value,
-                tujuan: document.getElementById('sk-tuj').value
-              }).then(function (created) {
+                penerbit: document.getElementById('sk-pjb').value
+              };
+              try {
+                if (sel.value === 'NT' && ntChk && ntChk.checked) {
+                  var rawNt = (document.getElementById('sk-nt-lines').value || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+                  if (!rawNt.length) return window.toast('Isi minimal 1 baris tujuan pada Mode Batch Nota (NT).', 'err');
+                  var defPerihal = document.getElementById('sk-per').value || 'Nota';
+                  var createdNt = [];
+                  for (var ni = 0; ni < rawNt.length; ni++) {
+                    var cols = rawNt[ni].split(/\s*\|\s*|\t/).map(function (c) { return c.trim(); });
+                    var cr = await window.T('suratKeluar.create', Object.assign({}, baseP, {
+                      tujuan: cols[0] || '-',
+                      perihal: cols[1] || defPerihal
+                    }));
+                    createdNt.push(cr);
+                  }
+                  window.closeModal();
+                  window.toast(createdNt.length + ' Nota (NT) berhasil diterbitkan!', 'ok');
+                  R.muatUlang(true);
+                  printSkBatch(createdNt);
+                  return;
+                }
+                var created = await window.T('suratKeluar.create', Object.assign({}, baseP, {
+                  perihal: document.getElementById('sk-per').value,
+                  tujuan: document.getElementById('sk-tuj').value
+                }));
                 window.closeModal();
                 window.toast('Terbit: ' + created.nomor, 'ok');
                 R.muatUlang(true);
-              });
+              } catch (err) { window.toast(err.message || err, 'err'); }
             };
           });
           ctx.on('click', '[data-edit-sk]', function (e, el) {
