@@ -18,23 +18,23 @@
   --error: #ffb4ab;
   --error-strong: #ef4444;
 
-  /* Obsidian Glass Dark Mode (Default Admin) */
-  --bg: #0d1321;
-  --bg-lowest: #070e1b;
-  --surface: #19202d;
-  --surface-low: #151c29;
-  --surface-card: rgba(25, 32, 45, 0.56);
-  --surface-high: #232a38;
-  --surface-variant: #2e3543;
-  --text: #dce2f5;
-  --text-muted: #bbc9cf;
-  --outline: #859398;
-  --border: rgba(60, 73, 78, 0.45);
-  --border-strong: rgba(60, 73, 78, 0.8);
-  --primary: #a8e8ff;
-  --accent: #00d4ff;
-  --accent-dim: #3cd7ff;
-  --accent-on: #003642;
+  /* Emerald Mint Glass Dark Mode (#7ACDA9) */
+  --bg: #081c17;
+  --bg-lowest: #051310;
+  --surface: #0f2922;
+  --surface-low: #0c221c;
+  --surface-card: rgba(15, 41, 34, 0.72);
+  --surface-high: #17382f;
+  --surface-variant: #21493e;
+  --text: #e6f5ee;
+  --text-muted: #b5d6c7;
+  --outline: #79a391;
+  --border: rgba(122, 205, 169, 0.25);
+  --border-strong: rgba(122, 205, 169, 0.48);
+  --primary: #7ACDA9;
+  --accent: #7ACDA9;
+  --accent-dim: #5cb892;
+  --accent-on: #06281c;
   --secondary: #d0bcff;
   --accent-2: #571bc1;
   --tertiary: #ffd9a1;
@@ -44,22 +44,22 @@
 }
 
 html.light {
-  --bg: #F4F5F7;
-  --bg-lowest: #E8EBF0;
+  --bg: #edf8f3;
+  --bg-lowest: #dcf2e7;
   --surface: #FFFFFF;
-  --surface-low: #F8FAFC;
+  --surface-low: #f5fbf8;
   --surface-card: rgba(255, 255, 255, 0.92);
-  --surface-high: #F1F5F9;
-  --surface-variant: #E2E8F0;
-  --text: #0F2434;
-  --text-muted: #475569;
-  --outline: #64748B;
-  --border: rgba(15, 36, 52, 0.12);
-  --border-strong: rgba(15, 36, 52, 0.22);
-  --primary: #0284c7;
-  --accent: #0284c7;
-  --accent-dim: #0369a1;
-  --accent-on: #FFFFFF;
+  --surface-high: #e6f5ee;
+  --surface-variant: #d3ede1;
+  --text: #0b291e;
+  --text-muted: #3d6354;
+  --outline: #648879;
+  --border: rgba(20, 122, 86, 0.16);
+  --border-strong: rgba(20, 122, 86, 0.30);
+  --primary: #147a56;
+  --accent: #7ACDA9;
+  --accent-dim: #188a62;
+  --accent-on: #06281c;
   --secondary: #6d28d9;
   --accent-2: #7c3aed;
   --tertiary: #b45309;

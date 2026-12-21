@@ -315,10 +315,12 @@
             var orgMail = br.orgEmail || '';
             var orgLogo = br.orgLogo || '';
             var pagesHtml = targets.map(function (d, idx) {
+              var det = null;
+              try { if (d.detail_json) det = JSON.parse(d.detail_json); } catch (e) {}
               var jTitle = String(d.kode_jenis || '').toUpperCase() === 'NT'
                 ? 'NOTA'
                 : String(d.jenis || 'SURAT KELUAR').replace(/^[A-Z]+\s*[—-]\s*/i, '').replace(/\s*\([^)]+\)\s*$/, '').toUpperCase();
-              return '<div class="sk-page" style="' + (idx < targets.length - 1 ? 'page-break-after:always;' : '') + 'padding:24px;color:#0f172a">' +
+              var headerHtml =
                 '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #0f172a;padding-bottom:10px;margin-bottom:18px">' +
                 (orgLogo ? '<img src="' + esc(orgLogo) + '" alt="Logo" style="height:58px;max-width:100px;object-fit:contain">' : '') +
                 '  <div>' +
@@ -327,10 +329,52 @@
                 ((orgTelp || orgMail) ? '<div style="font-size:12px;color:#334155">' + [orgTelp ? 'Telp: ' + esc(orgTelp) : '', orgMail ? 'Email: ' + esc(orgMail) : ''].filter(Boolean).join(' | ') + '</div>' : '') +
                 '  </div>' +
                 '</div>' +
-                '<div style="text-align:center;margin-bottom:20px">' +
+                '<div style="text-align:center;margin-bottom:18px">' +
                 '  <div style="font-size:16px;font-weight:800;text-decoration:underline;letter-spacing:0.05em">' + esc(jTitle) + '</div>' +
                 '  <div style="font-family:monospace;font-size:13px;margin-top:4px">Nomor: ' + esc(d.nomor) + '</div>' +
-                '</div>' +
+                '</div>';
+
+              if (det && ((det.items && det.items.length) || det.alamat || det.kendaraan || det.supir || det.nama_penerima || det.nama_mengetahui)) {
+                var itemsList = det.items || [];
+                var matRows = itemsList.map(function (it, i) {
+                  return '<tr>' +
+                    '<td style="border:1px solid #0f172a;padding:6px 8px;text-align:center">' + (i + 1) + '</td>' +
+                    '<td style="border:1px solid #0f172a;padding:6px 8px">' + esc(it.nama_material || it.deskripsi || '-') + '</td>' +
+                    '<td style="border:1px solid #0f172a;padding:6px 8px;text-align:center">' + esc(it.qty || 1) + '</td>' +
+                    '<td style="border:1px solid #0f172a;padding:6px 8px;text-align:center">' + esc(it.satuan || 'Unit') + '</td>' +
+                    '<td style="border:1px solid #0f172a;padding:6px 8px">' + esc(it.keterangan || '-') + '</td>' +
+                    '</tr>';
+                }).join('') || '<tr><td colspan="5" style="border:1px solid #0f172a;padding:8px;text-align:center;color:#64748b">-</td></tr>';
+                var ttdHormat = det.penanda_tangan || d.penerbit || '';
+                var ttdParts = String(ttdHormat).match(/^(.*?)\s*\(([^)]+)\)$/);
+                return '<div class="sk-page" style="' + (idx < targets.length - 1 ? 'page-break-after:always;' : '') + 'padding:24px;color:#0f172a">' +
+                  headerHtml +
+                  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12.5px;margin-bottom:14px">' +
+                  '  <div>' +
+                  '    <div><strong>Kepada Yth:</strong> ' + esc(d.tujuan || '-') + '</div>' +
+                  '    <div><strong>Alamat:</strong> ' + esc(det.alamat || '-') + '</div>' +
+                  '    <div><strong>Perihal:</strong> ' + esc(d.perihal || '-') + '</div>' +
+                  '  </div>' +
+                  '  <div>' +
+                  '    <div><strong>Tanggal:</strong> ' + esc(window.fmtTgl(d.tanggal_terbit)) + '</div>' +
+                  '    <div><strong>No. Kendaraan:</strong> ' + esc(det.kendaraan || '-') + '</div>' +
+                  '    <div><strong>Driver / Ekspedisi:</strong> ' + esc(det.supir || '-') + '</div>' +
+                  '  </div>' +
+                  '</div>' +
+                  '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:28px">' +
+                  '  <thead><tr style="background:#f1f5f9"><th style="border:1px solid #0f172a;padding:6px 8px;width:36px">NO</th><th style="border:1px solid #0f172a;padding:6px 8px;text-align:left">NAMA MATERIAL / BARANG</th><th style="border:1px solid #0f172a;padding:6px 8px;width:60px">QTY</th><th style="border:1px solid #0f172a;padding:6px 8px;width:75px">SATUAN</th><th style="border:1px solid #0f172a;padding:6px 8px;text-align:left">KETERANGAN</th></tr></thead>' +
+                  '  <tbody>' + matRows + '</tbody>' +
+                  '</table>' +
+                  '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;text-align:center;font-size:12px">' +
+                  '  <div><div>Penerima</div><div style="height:54px"></div><div style="font-weight:700;text-decoration:underline">' + esc(det.nama_penerima || '________________') + '</div></div>' +
+                  '  <div><div>Mengetahui</div><div style="height:54px"></div><div style="font-weight:700;text-decoration:underline">' + esc(det.nama_mengetahui || '________________') + '</div><div style="font-size:11px">' + esc(det.jabatan_mengetahui || '') + '</div></div>' +
+                  '  <div><div>Hormat kami</div><div style="font-weight:700">' + esc(orgNama) + '</div><div style="height:40px"></div><div style="font-weight:700;text-decoration:underline">' + esc(ttdParts ? ttdParts[1] : (ttdHormat || '________________')) + '</div><div style="font-size:11px">' + esc(ttdParts ? ttdParts[2] : '') + '</div></div>' +
+                  '</div>' +
+                  '</div>';
+              }
+
+              return '<div class="sk-page" style="' + (idx < targets.length - 1 ? 'page-break-after:always;' : '') + 'padding:24px;color:#0f172a">' +
+                headerHtml +
                 '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:24px">' +
                 '  <tr><td style="width:140px;padding:5px 0;color:#475569">Tanggal</td><td style="padding:5px 0">: <strong>' + esc(window.fmtTgl(d.tanggal_terbit)) + '</strong></td></tr>' +
                 '  <tr><td style="padding:5px 0;color:#475569">Kepada Yth.</td><td style="padding:5px 0">: <strong>' + esc(d.tujuan || '-') + '</strong></td></tr>' +
@@ -481,6 +525,7 @@
               var lbl = p.nama + (p.jabatan ? ' (' + p.jabatan + ')' : '');
               return '<option value="' + esc(lbl) + '">' + esc(lbl) + '</option>';
             }).join('') || '<option value="HADI ANWAR (Direktur)">HADI ANWAR (Direktur)</option>';
+            var pjbOptsSkBlank = '<option value="">-- Kosongkan (Garis Tanda Tangan) --</option>' + pjbOptsSk;
             window.showModal('Buat Dokumen Surat Keluar (Atomik)',
               '<div class="form-grid">' +
               '  <div class="field form-full"><label>Jenis Dokumen (17 GLOBAL_SK / 2 BA_RETRO)</label><select id="sk-jenis" class="input">' +
@@ -490,22 +535,60 @@
               '  <div class="field"><label>Pejabat Penandatangan</label><select id="sk-pjb" class="input">' + pjbOptsSk + '</select></div>' +
               '  <div class="field form-full"><label>Perihal</label><input id="sk-per" class="input" placeholder="Perihal dokumen"></div>' +
               '  <div class="field form-full"><label>Tujuan / Penerima</label><input id="sk-tuj" class="input" placeholder="Nama instansi / divisi tujuan"></div>' +
-              '  <div id="sk-nt-batch-box" class="field form-full" style="display:none;border:1px solid rgba(0,212,255,0.28);border-radius:10px;padding:12px;background:rgba(15,23,42,0.45)">' +
-              '    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin:0">' +
+              '  <div id="sk-nt-batch-box" class="field form-full glass-card" style="display:none;padding:16px;border-color:rgba(122,205,169,0.35);background:rgba(15,41,34,0.45)">' +
+              '    <h4 style="margin:0 0 12px;color:var(--accent);font-size:14px">Detail Khusus Nota (NT) &amp; Daftar Material</h4>' +
+              '    <div class="form-grid" style="margin-bottom:12px">' +
+              '      <div class="field"><label>Alamat Tujuan</label><input id="sk-nt-alm" class="input" placeholder="Alamat pengiriman..."></div>' +
+              '      <div class="field"><label>Penanda Tangan (Hormat kami)</label><select id="sk-nt-ttd" class="input">' + pjbOptsSkBlank + '</select></div>' +
+              '      <div class="field"><label>No. Kendaraan</label><input id="sk-nt-kend" class="input" placeholder="DA 1234 XX"></div>' +
+              '      <div class="field"><label>Driver / Ekspedisi</label><input id="sk-nt-sup" class="input" placeholder="Nama driver"></div>' +
+              '    </div>' +
+              '    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px">' +
+              '      <div class="field"><label>Nama Penerima (Opsional)</label><input id="sk-nt-np" class="input" placeholder="Nama penerima"></div>' +
+              '      <div class="field"><label>Nama Mengetahui (Opsional)</label><input id="sk-nt-nm" class="input" placeholder="Nama mengetahui"></div>' +
+              '      <div class="field"><label>Jabatan Mengetahui (Opsional)</label><input id="sk-nt-jm" class="input" placeholder="Jabatan mengetahui"></div>' +
+              '    </div>' +
+              '    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+              '      <span style="font-size:12.5px;font-weight:600;color:var(--text-muted)">Daftar Material / Barang</span>' +
+              '      <button type="button" class="btn btn-ghost btn-sm" id="sk-nt-add-mat">+ Tambah Baris Material</button>' +
+              '    </div>' +
+              '    <div style="border:1px solid var(--border);border-radius:10px;padding:10px;background:var(--surface-low);margin-bottom:12px">' +
+              '      <div style="display:grid;grid-template-columns:2fr 70px 85px 1.2fr 36px;gap:8px;font-size:10.5px;font-weight:700;color:var(--text-muted);margin-bottom:6px"><span>NAMA MATERIAL</span><span>QTY</span><span>SATUAN</span><span>KETERANGAN</span><span></span></div>' +
+              '      <div id="sk-nt-mat-rows" style="display:grid;gap:8px"></div>' +
+              '    </div>' +
+              '    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin:0;padding:8px 10px;border-radius:8px;border:1px solid var(--border)">' +
               '      <input type="checkbox" id="sk-nt-mm"> <span><strong>Mode Batch Nota (NT)</strong> &mdash; Terbitkan &amp; Cetak Banyak Tujuan Sekaligus</span>' +
               '    </label>' +
               '    <div id="sk-nt-mm-area" style="display:none;margin-top:10px">' +
-              '      <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px">Masukkan 1 tujuan per baris (pisahkan dengan | atau Tab): Kepada / Tujuan | Perihal (opsional)</label>' +
-              '      <textarea id="sk-nt-lines" class="input" rows="4" placeholder="PT PLN UP2K Kalsel | Nota Tagihan Layanan&#10;PT PLN UP2K Kalteng | Nota Pengiriman Barang"></textarea>' +
+              '      <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:6px">Masukkan 1 tujuan per baris (pisahkan dengan | atau Tab): Kepada | Alamat | No. Kendaraan | Driver</label>' +
+              '      <textarea id="sk-nt-lines" class="input" rows="4" placeholder="PT PLN UP2K Kalsel | Jl. Panglima Batur | DA 1001 AA | Budi&#10;PT PLN UP2K Kalteng | Jl. Tjilik Riwut | KH 2002 BB | Andi"></textarea>' +
               '    </div>' +
               '  </div>' +
               '</div>' +
-              '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="sk-save">Terbitkan Nomor Atomik</button></div>'
+              '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="sk-save">Terbitkan Nomor Atomik</button></div>', true
             );
             var selJenis = document.getElementById('sk-jenis');
             var ntBox = document.getElementById('sk-nt-batch-box');
             var ntChk = document.getElementById('sk-nt-mm');
             var ntArea = document.getElementById('sk-nt-mm-area');
+            var ntMatWrap = document.getElementById('sk-nt-mat-rows');
+            function addNtMatRow() {
+              var row = document.createElement('div');
+              row.className = 'sk-nt-mat-row';
+              row.style.cssText = 'display:grid;grid-template-columns:2fr 70px 85px 1.2fr 36px;gap:8px;align-items:center';
+              row.innerHTML =
+                '<input class="input ntm-nama" placeholder="Nama material" style="min-height:36px">' +
+                '<input type="number" class="input ntm-qty" value="1" min="1" style="min-height:36px">' +
+                '<input class="input ntm-sat" value="Unit" style="min-height:36px">' +
+                '<input class="input ntm-ket" placeholder="Ket." style="min-height:36px">' +
+                '<button type="button" class="btn btn-danger btn-sm ntm-del" style="min-height:36px;padding:0">&times;</button>';
+              row.querySelector('.ntm-del').onclick = function () {
+                if (ntMatWrap.children.length > 1) row.remove();
+              };
+              ntMatWrap.appendChild(row);
+            }
+            addNtMatRow();
+            document.getElementById('sk-nt-add-mat').onclick = addNtMatRow;
             function toggleNtBox() {
               if (ntBox) ntBox.style.display = selJenis.value === 'NT' ? 'block' : 'none';
             }
@@ -522,6 +605,29 @@
                 expired_days: 365,
                 penerbit: document.getElementById('sk-pjb').value
               };
+              var ntItems = [];
+              if (sel.value === 'NT' && ntMatWrap) {
+                ntMatWrap.querySelectorAll('.sk-nt-mat-row').forEach(function (rw) {
+                  var nm = rw.querySelector('.ntm-nama').value.trim();
+                  if (!nm) return;
+                  ntItems.push({
+                    nama_material: nm,
+                    qty: Number(rw.querySelector('.ntm-qty').value || 1),
+                    satuan: rw.querySelector('.ntm-sat').value || 'Unit',
+                    keterangan: rw.querySelector('.ntm-ket').value || ''
+                  });
+                });
+              }
+              var ntBaseDet = {
+                alamat: document.getElementById('sk-nt-alm').value,
+                penanda_tangan: document.getElementById('sk-nt-ttd').value,
+                kendaraan: document.getElementById('sk-nt-kend').value,
+                supir: document.getElementById('sk-nt-sup').value,
+                nama_penerima: document.getElementById('sk-nt-np').value,
+                nama_mengetahui: document.getElementById('sk-nt-nm').value,
+                jabatan_mengetahui: document.getElementById('sk-nt-jm').value,
+                items: ntItems
+              };
               try {
                 if (sel.value === 'NT' && ntChk && ntChk.checked) {
                   var rawNt = (document.getElementById('sk-nt-lines').value || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
@@ -530,9 +636,15 @@
                   var createdNt = [];
                   for (var ni = 0; ni < rawNt.length; ni++) {
                     var cols = rawNt[ni].split(/\s*\|\s*|\t/).map(function (c) { return c.trim(); });
+                    var rowDet = Object.assign({}, ntBaseDet, {
+                      alamat: cols[1] || ntBaseDet.alamat || '-',
+                      kendaraan: cols[2] || ntBaseDet.kendaraan || '-',
+                      supir: cols[3] || ntBaseDet.supir || '-'
+                    });
                     var cr = await window.T('suratKeluar.create', Object.assign({}, baseP, {
                       tujuan: cols[0] || '-',
-                      perihal: cols[1] || defPerihal
+                      perihal: defPerihal,
+                      detail_json: JSON.stringify(rowDet)
                     }));
                     createdNt.push(cr);
                   }
@@ -544,11 +656,13 @@
                 }
                 var created = await window.T('suratKeluar.create', Object.assign({}, baseP, {
                   perihal: document.getElementById('sk-per').value,
-                  tujuan: document.getElementById('sk-tuj').value
+                  tujuan: document.getElementById('sk-tuj').value,
+                  detail_json: sel.value === 'NT' ? JSON.stringify(ntBaseDet) : ''
                 }));
                 window.closeModal();
                 window.toast('Terbit: ' + created.nomor, 'ok');
                 R.muatUlang(true);
+                if (sel.value === 'NT') printSkBatch([created]);
               } catch (err) { window.toast(err.message || err, 'err'); }
             };
           });
