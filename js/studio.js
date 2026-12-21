@@ -112,13 +112,16 @@
           return Object.assign({}, orgVars, r);
         }
 
+        function elId(id) { return ctx.el.querySelector('#' + id); }
+
         function drawPreview() {
-          var cv = document.getElementById('st-cv');
-          if (!cv || !cv.isConnected) return;
+          var cv = elId('st-cv');
+          if (!cv) return;
           var d = sampleData(sampleIdx);
           window.DocGen.gambar(tpl, d, { pxPerMm: 3, canvas: cv });
-          document.getElementById('st-samp-lbl').textContent = 'Data ' + (rows.length ? (sampleIdx + 1) : 0) + ' / ' + rows.length;
-          var ov = document.getElementById('st-overlay');
+          elId('st-samp-lbl').textContent = 'Data ' + (rows.length ? (sampleIdx + 1) : 0) + ' / ' + rows.length;
+          var ov = elId('st-overlay');
+          if (!ov) return;
           ov.innerHTML = '';
           tpl.fields.forEach(function (fld, idx) {
             var box = document.createElement('div');
@@ -160,7 +163,8 @@
         }
 
         function drawProps() {
-          var pb = document.getElementById('st-prop-body');
+          var pb = elId('st-prop-body');
+          if (!pb) return;
           var fld = tpl.fields[selectedIdx];
           if (!fld) { pb.innerHTML = '<span style="color:var(--text-muted)">Klik kotak di kanvas untuk mengubah properti.</span>'; return; }
           pb.innerHTML =
@@ -173,31 +177,32 @@
             '  <div class="field"><label>Tebal</label><select id="pr-bd" class="input" style="min-height:34px"><option value="0">Normal</option><option value="1">Tebal</option></select></div>' +
             '</div>' +
             '<button class="btn btn-danger btn-sm" id="pr-del" style="margin-top:4px">Hapus Kolom Ini</button>';
-          document.getElementById('pr-al').value = fld.align || 'left';
-          document.getElementById('pr-bd').value = fld.bold ? '1' : '0';
-          if (document.getElementById('pr-txt')) document.getElementById('pr-txt').oninput = function (e) { fld.text = e.target.value; drawPreview(); };
-          document.getElementById('pr-sz').oninput = function (e) { fld.size = Number(e.target.value || 2); drawPreview(); };
-          document.getElementById('pr-col').oninput = function (e) { fld.color = e.target.value; drawPreview(); };
-          document.getElementById('pr-al').onchange = function (e) { fld.align = e.target.value; drawPreview(); };
-          document.getElementById('pr-bd').onchange = function (e) { fld.bold = e.target.value === '1'; drawPreview(); };
-          document.getElementById('pr-del').onclick = function () { tpl.fields.splice(selectedIdx, 1); selectedIdx = 0; drawPreview(); drawProps(); };
+          elId('pr-al').value = fld.align || 'left';
+          elId('pr-bd').value = fld.bold ? '1' : '0';
+          if (elId('pr-txt')) elId('pr-txt').oninput = function (e) { fld.text = e.target.value; drawPreview(); };
+          elId('pr-sz').oninput = function (e) { fld.size = Number(e.target.value || 2); drawPreview(); };
+          elId('pr-col').oninput = function (e) { fld.color = e.target.value; drawPreview(); };
+          elId('pr-al').onchange = function (e) { fld.align = e.target.value; drawPreview(); };
+          elId('pr-bd').onchange = function (e) { fld.bold = e.target.value === '1'; drawPreview(); };
+          elId('pr-del').onclick = function () { tpl.fields.splice(selectedIdx, 1); selectedIdx = 0; drawPreview(); drawProps(); };
         }
 
         function refreshRangeUI() {
           var tot = rows.length;
           var prog = bacaProg();
-          var dariEl = document.getElementById('rg-dari');
-          var sampEl = document.getElementById('rg-sampai');
-          var batEl = document.getElementById('rg-batch');
+          var dariEl = elId('rg-dari');
+          var sampEl = elId('rg-sampai');
+          var batEl = elId('rg-batch');
+          if (!dariEl || !sampEl || !batEl) return;
           var dari = Math.max(1, Number(dariEl.value || 1));
           var samp = Math.min(tot || 1, Number(sampEl.value || tot || 1));
           var pct = tot && prog ? Math.min(100, Math.round((prog.selesai / tot) * 100)) : 0;
-          document.getElementById('rg-bar').style.width = pct + '%';
+          elId('rg-bar').style.width = pct + '%';
           var dRow = rows[dari - 1], sRow = rows[samp - 1];
           var lblNames = tot ? ('No. ' + dari + ' = ' + esc(dRow ? (dRow.nama || dRow.penerima || dRow.tujuan || dRow.nomor) : '-') + ' &middot; No. ' + samp + ' = ' + esc(sRow ? (sRow.nama || sRow.penerima || sRow.tujuan || sRow.nomor) : '-')) : 'Belum ada data.';
           var histTxt = prog ? (' | Terakhir dibuat: 1&ndash;' + prog.selesai + ' dari ' + tot) : '';
-          document.getElementById('rg-info').innerHTML = lblNames + histTxt;
-          var btnGo = document.getElementById('rg-go');
+          elId('rg-info').innerHTML = lblNames + histTxt;
+          var btnGo = elId('rg-go');
           if (prog && prog.selesai > 0 && prog.selesai < tot && dari === prog.selesai + 1) {
             btnGo.textContent = 'Lanjutkan · Generate PDF no. ' + dari + '–' + samp;
           } else {
@@ -205,14 +210,14 @@
           }
           if (jenis === 'LABEL') {
             var bSz = Number(batEl.value || 24);
-            if (bSz % 24 !== 0) document.getElementById('rg-info').innerHTML += ' <span style="color:var(--warning)">(Saran: pakai kelipatan 24 agar lembar A4 penuh)</span>';
+            if (bSz % 24 !== 0) elId('rg-info').innerHTML += ' <span style="color:var(--warning)">(Saran: pakai kelipatan 24 agar lembar A4 penuh)</span>';
           }
         }
 
         var initProg = bacaProg();
         if (initProg && initProg.selesai < rows.length) {
-          document.getElementById('rg-dari').value = initProg.selesai + 1;
-          document.getElementById('rg-sampai').value = Math.min(rows.length, initProg.selesai + batchDef);
+          elId('rg-dari').value = initProg.selesai + 1;
+          elId('rg-sampai').value = Math.min(rows.length, initProg.selesai + batchDef);
         }
         drawPreview();
         drawProps();
@@ -280,9 +285,9 @@
         ['#rg-dari', '#rg-sampai', '#rg-batch'].forEach(function (sel) {
           ctx.on('input', sel, function () {
             if (sel === '#rg-batch') {
-              var d = Math.max(1, Number(document.getElementById('rg-dari').value || 1));
-              var b = Math.max(1, Number(document.getElementById('rg-batch').value || batchDef));
-              document.getElementById('rg-sampai').value = Math.min(rows.length || 1, d + b - 1);
+              var d = Math.max(1, Number(elId('rg-dari').value || 1));
+              var b = Math.max(1, Number(elId('rg-batch').value || batchDef));
+              elId('rg-sampai').value = Math.min(rows.length || 1, d + b - 1);
             }
             refreshRangeUI();
           });
@@ -291,8 +296,8 @@
         async function runBatchPdf(dari, sampai) {
           if (!rows.length) return window.toast('Belum ada data untuk dicetak.', 'err');
           var slice = rows.slice(dari - 1, sampai).map(function (r) { return Object.assign({}, orgVars, r); });
-          var progEl = document.getElementById('rg-prog-txt');
-          var opt = jenis === 'LABEL' ? { kolom: 3, baris: 8, offsetX: Number((document.getElementById('rg-ox') || {}).value || 0), offsetY: Number((document.getElementById('rg-oy') || {}).value || 0) } : {};
+          var progEl = elId('rg-prog-txt');
+          var opt = jenis === 'LABEL' ? { kolom: 3, baris: 8, offsetX: Number((elId('rg-ox') || {}).value || 0), offsetY: Number((elId('rg-oy') || {}).value || 0) } : {};
           try {
             var doc = await window.DocGen.pdf(tpl, slice, opt, function (cur, tot) {
               if (progEl) progEl.textContent = 'Membuat ' + (dari + cur - 1) + ' (' + cur + '/' + tot + ')...';
@@ -301,10 +306,10 @@
             var fnRange = (dari === 1 && sampai === rows.length) ? '' : (' (' + ('0000' + dari).slice(-pad) + '-' + ('0000' + sampai).slice(-pad) + ')');
             doc.save('Studio_' + jenis + fnRange + '.pdf');
             simpanProg({ dari: dari, sampai: sampai, selesai: sampai });
-            var bat = Math.max(1, Number(document.getElementById('rg-batch').value || batchDef));
+            var bat = Math.max(1, Number(elId('rg-batch').value || batchDef));
             if (sampai < rows.length) {
-              document.getElementById('rg-dari').value = sampai + 1;
-              document.getElementById('rg-sampai').value = Math.min(rows.length, sampai + bat);
+              elId('rg-dari').value = sampai + 1;
+              elId('rg-sampai').value = Math.min(rows.length, sampai + bat);
             }
             if (progEl) progEl.textContent = 'Selesai!';
             refreshRangeUI();
@@ -316,21 +321,21 @@
         }
 
         ctx.on('click', '#rg-go', function () {
-          var d = Math.max(1, Number(document.getElementById('rg-dari').value || 1));
-          var s = Math.min(rows.length, Number(document.getElementById('rg-sampai').value || rows.length));
+          var d = Math.max(1, Number(elId('rg-dari').value || 1));
+          var s = Math.min(rows.length, Number(elId('rg-sampai').value || rows.length));
           if (d > s) return window.toast('Rentang "Dari" tidak boleh lebih besar dari "Sampai".', 'err');
           runBatchPdf(d, s);
         });
         ctx.on('click', '#rg-all', function () { runBatchPdf(1, rows.length); });
         ctx.on('click', '#rg-reset', function () {
           try { localStorage.removeItem(progKey); } catch (e) {}
-          document.getElementById('rg-dari').value = 1;
-          document.getElementById('rg-sampai').value = Math.min(rows.length || 1, Number(document.getElementById('rg-batch').value || batchDef));
+          elId('rg-dari').value = 1;
+          elId('rg-sampai').value = Math.min(rows.length || 1, Number(elId('rg-batch').value || batchDef));
           refreshRangeUI();
           window.toast('Progres rentang direset.', 'ok');
         });
         ctx.on('click', '#rg-uji', function () {
-          window.DocGen.ujiCetak(tpl, { offsetX: Number((document.getElementById('rg-ox') || {}).value || 0), offsetY: Number((document.getElementById('rg-oy') || {}).value || 0) });
+          window.DocGen.ujiCetak(tpl, { offsetX: Number((elId('rg-ox') || {}).value || 0), offsetY: Number((elId('rg-oy') || {}).value || 0) });
         });
       });
     }
