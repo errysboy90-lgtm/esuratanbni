@@ -22,7 +22,7 @@
     'auth.config auth.boot public.stats dash.summary suratMasuk.list suratKeluar.list ' +
     'suratJalan.list kontrakKeluar.list kontrakMasuk.list efaktur.list ' +
     'arsipPenting.list radar.list archive.search laporan.bulanan barang.list ' +
-    'verifyQR kwitansi.verify history.list users.list settings.get rahasia.get ' +
+    'verifyQR kwitansi.verify history.list users.list settings.get rahasia.get akses.get ' +
     'de.template.list de.dokumen.list de.pejabat.list tpl.list doc.studioData file.getDataUrl billing.list billing.pending billing.payments ' +
     'discount.list crm.list notif.antrian notif.kuras struk.list'
   );
@@ -151,6 +151,15 @@
         if (!res.ok) {
           var er = res.error || {};
           if (er.code === 'AUTH_REQUIRED' && action.indexOf('auth.') !== 0) Sesi.berakhir(er.message);
+          if (er.code === 'AKSES_DIVISI' && window.App && window.Sesi && window.Sesi.token) {
+            var nowAk = Date.now();
+            if (!self._lastAksesSync || nowAk - self._lastAksesSync > 15000) {
+              self._lastAksesSync = nowAk;
+              self.panggil('auth.boot', {}, { diam: true }).then(function (b) {
+                if (b && b.me) { window.Sesi.me = b.me; window.Sesi.simpanBoot(b); window.App.renderAdminShell(); window.Router.tampilkan(true); }
+              }).catch(function () {});
+            }
+          }
           throw new ApiError(er.code, er.message, er.fields);
         }
         if (!BACA[action] && action !== 'batch') Data.setelahTulis(o.sesudah, res.sesudah);

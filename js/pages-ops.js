@@ -1112,4 +1112,120 @@
       });
     }
   });
+
+  // 19. HAK AKSES ROLE (gas-hak-akses-role)
+  R.daftar('hak-akses', {
+    judul: 'Manajemen Hak Akses Role',
+    muat: function () { return [['akses.get', {}]]; },
+    render: function (ctx) {
+      return window.Q('akses.get', {}).then(function (data) {
+        if (ctx.basi()) return;
+        var fitur = data.fitur || [];
+        var subjek = data.subjek || [];
+        var atur = JSON.parse(JSON.stringify(data.atur || {}));
+        var selId = ctx.state.subId || (subjek[0] && subjek[0].id) || 'Admin';
+
+        function drawAkses() {
+          var sub = subjek.find(function (s) { return s.id === selId; }) || subjek[0];
+          if (!sub) return;
+          var customOn = !!atur[sub.id];
+          var curMap = atur[sub.id] || sub.bawaan || {};
+
+          ctx.el.innerHTML =
+            '<div style="display:grid;gap:18px">' +
+            '  <div class="glass-card">' +
+            '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px">' +
+            '      <div><h2 style="margin:0;font-size:1.05rem">Pengaturan Hak Akses per Role</h2><p style="margin:3px 0 0;font-size:12.5px;color:var(--text-muted)">Centang Lihat / Ubah per fitur untuk setiap role. Super Admin bersifat kebal dan selalu memiliki akses penuh.</p></div>' +
+            '      <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            subjek.map(function (s) {
+              return '<button class="btn btn-sm ' + (s.id === sub.id ? 'btn-primary' : 'btn-ghost') + '" data-ak-sub="' + esc(s.id) + '">' + esc(s.nama) + ' (' + s.anggota + ')' + (atur[s.id] ? ' *' : '') + '</button>';
+            }).join('') +
+            '      </div>' +
+            '    </div>' +
+            '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface-low);margin-bottom:14px">' +
+            '      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:0"><input type="checkbox" id="ak-custom" ' + (customOn ? 'checked' : '') + '> <span><strong>Diatur khusus</strong> untuk role <strong>' + esc(sub.nama) + '</strong> (jika mati, memakai hak bawaan peran)</span></label>' +
+            '      <div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '        <button class="btn btn-ghost btn-sm" data-ak-pre="baca" ' + (!customOn ? 'disabled' : '') + '>Semua Lihat Saja</button>' +
+            '        <button class="btn btn-ghost btn-sm" data-ak-pre="crud" ' + (!customOn ? 'disabled' : '') + '>Semua Lihat &amp; Ubah</button>' +
+            '        <button class="btn btn-ghost btn-sm" data-ak-pre="tidak" ' + (!customOn ? 'disabled' : '') + '>Kosongkan</button>' +
+            '        <button class="btn btn-ghost btn-sm" data-ak-pre="bawaan" ' + (!customOn ? 'disabled' : '') + '>Isi Bawaan</button>' +
+            '      </div>' +
+            '    </div>' +
+            '    <div class="tbl-wrap"><table><thead><tr><th>Fitur / Menu</th><th style="text-align:center;width:90px">Lihat</th><th style="text-align:center;width:90px">Ubah</th><th style="width:140px">Hasil</th></tr></thead><tbody>' +
+            fitur.map(function (f) {
+              var lv = curMap[f.id] || 'tidak';
+              var canView = lv === 'baca' || lv === 'crud';
+              var canEdit = lv === 'crud';
+              var resBadge = lv === 'crud' ? '<span class="badge badge-ok">Lihat &amp; Ubah</span>' : lv === 'baca' ? '<span class="badge badge-info">Lihat Saja</span>' : '<span class="badge badge-err">Tidak Ada</span>';
+              return '<tr><td><strong>' + esc(f.label) + '</strong><div style="font-size:11px;color:var(--text-muted)">Bawaan: ' + esc(sub.bawaan[f.id] || 'tidak') + '</div></td>' +
+                '<td style="text-align:center"><input type="checkbox" class="ak-v" data-fid="' + esc(f.id) + '" ' + (canView ? 'checked' : '') + ' ' + (!customOn ? 'disabled' : '') + '></td>' +
+                '<td style="text-align:center">' + (f.ubah ? '<input type="checkbox" class="ak-e" data-fid="' + esc(f.id) + '" ' + (canEdit ? 'checked' : '') + ' ' + (!customOn ? 'disabled' : '') + '>' : '&mdash;') + '</td>' +
+                '<td>' + resBadge + '</td></tr>';
+            }).join('') +
+            '    </tbody></table></div>' +
+            '    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">' +
+            '      <button class="btn btn-primary" id="ak-save">Simpan Hak Akses</button>' +
+            '    </div>' +
+            '  </div>' +
+            '  <div class="glass-card">' +
+            '    <h3 style="margin:0 0 12px;font-size:1rem">Ringkasan Semua Role</h3>' +
+            '    <div class="tbl-wrap"><table><thead><tr><th>Fitur</th>' + subjek.map(function (s) { return '<th style="text-align:center">' + esc(s.nama) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            fitur.map(function (f) {
+              return '<tr><td>' + esc(f.label) + '</td>' + subjek.map(function (s) {
+                var m = atur[s.id] || s.bawaan || {};
+                var lv = m[f.id] || 'tidak';
+                var ico = lv === 'crud' ? 'Lihat &amp; Ubah' : lv === 'baca' ? 'Lihat' : '-';
+                return '<td style="text-align:center;font-size:12px">' + ico + '</td>';
+              }).join('') + '</tr>';
+            }).join('') +
+            '    </tbody></table></div>' +
+            '  </div>' +
+            '</div>';
+        }
+        drawAkses();
+
+        ctx.on('click', '[data-ak-sub]', function (e, el) {
+          selId = el.getAttribute('data-ak-sub');
+          ctx.state.subId = selId;
+          drawAkses();
+        });
+        ctx.on('change', '#ak-custom', function (e, el) {
+          var sub = subjek.find(function (s) { return s.id === selId; });
+          if (!sub) return;
+          if (el.checked) atur[sub.id] = Object.assign({}, sub.bawaan || {});
+          else atur[sub.id] = null;
+          drawAkses();
+        });
+        ctx.on('click', '[data-ak-pre]', function (e, el) {
+          var pre = el.getAttribute('data-ak-pre');
+          var sub = subjek.find(function (s) { return s.id === selId; });
+          if (!sub || !atur[sub.id]) return;
+          fitur.forEach(function (f) {
+            if (pre === 'bawaan') atur[sub.id][f.id] = sub.bawaan[f.id] || 'tidak';
+            else if (pre === 'crud') atur[sub.id][f.id] = f.ubah ? 'crud' : 'baca';
+            else atur[sub.id][f.id] = pre;
+          });
+          drawAkses();
+        });
+        ctx.on('change', '.ak-v', function (e, el) {
+          var fid = el.getAttribute('data-fid');
+          if (!atur[selId]) return;
+          atur[selId][fid] = el.checked ? 'baca' : 'tidak';
+          drawAkses();
+        });
+        ctx.on('change', '.ak-e', function (e, el) {
+          var fid = el.getAttribute('data-fid');
+          if (!atur[selId]) return;
+          atur[selId][fid] = el.checked ? 'crud' : 'baca';
+          drawAkses();
+        });
+        ctx.on('click', '#ak-save', function () {
+          window.T('akses.simpan', { atur: atur }).then(function () {
+            window.toast('Hak akses role berhasil disimpan!', 'ok');
+            R.muatUlang(true);
+          }).catch(function (err) { window.toast(err.message || err, 'err'); });
+        });
+      });
+    }
+  });
 })();

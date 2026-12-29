@@ -108,6 +108,16 @@
       document.documentElement.classList.toggle('dark', !isLight);
       localStorage.setItem('esurat_theme', isLight ? 'light' : 'dark');
     },
+    bolehMenu: function (m) {
+      if (!m || !m.id) return false;
+      var me = window.Sesi && window.Sesi.me;
+      if (!me) return false;
+      if (me.role === 'Super Admin') return true;
+      var bootMe = window.Sesi && window.Sesi.boot && window.Sesi.boot.me;
+      var am = (me.aksesMenu) || (bootMe && bootMe.aksesMenu);
+      if (am && am[m.id] !== undefined) return am[m.id] !== 'tidak';
+      return !m.roles || m.roles.indexOf(me.role) > -1;
+    },
     renderAdminShell: function () {
       var root = document.getElementById('app-root');
       var me = window.Sesi.me || { nama: 'User', role: 'Staf Administrasi', email: '' };
@@ -117,7 +127,7 @@
       var navHtml = '';
       window.Router.MENU_DEF.forEach(function (m) {
         if (m.group) return;
-        if (m.roles && m.roles.indexOf(me.role) === -1) return;
+        if (!App.bolehMenu(m)) return;
         var bCls = m.badgeKey === 'radarExpired' ? 'sb-badge warn' : 'sb-badge';
         var bVal = m.badgeKey && badge[m.badgeKey] ? '<span class="' + bCls + '">' + badge[m.badgeKey] + '</span>' : '';
         navHtml += '<a class="sb-link" href="#/' + m.id + '"><div class="sb-link-in">' + window.svgIcon(m.icon) + '<span>' + m.label + '</span></div>' + bVal + '</a>';

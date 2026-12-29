@@ -465,6 +465,40 @@
     if (a === 'settings.save') { Object.assign(db.Settings[0], p); save(db); return { ok: true, data: Object.assign({ spreadsheet_id: 'DEMO-SPREADSHEET-ID' }, db.Settings[0]) }; }
     if (a === 'rahasia.get') return { ok: true, data: { FONNTE_TOKEN: { ada: false, samar: '' }, GOOGLE_CLIENT_ID: { ada: false, samar: '' } } };
     if (a === 'rahasia.simpan') return { ok: true, data: { kunci: p.kunci, ada: true, samar: 'DEMO••••••XYZ' } };
+    if (a === 'akses.get') {
+      db.AksesPeran = db.AksesPeran || {};
+      var fList = [
+        { id: 'dashboard', label: 'Dashboard Ringkasan', menu: ['dashboard'], ubah: false },
+        { id: 'surat-masuk', label: 'Surat Masuk', menu: ['surat-masuk'], ubah: true },
+        { id: 'surat-keluar', label: 'Surat Keluar, Nota & Doc Engine', menu: ['surat-keluar'], ubah: true },
+        { id: 'surat-jalan', label: 'Surat Jalan Batch', menu: ['surat-jalan'], ubah: true },
+        { id: 'studio-dokumen', label: 'Studio Dokumen Massal', menu: ['studio-dokumen'], ubah: true },
+        { id: 'kontrak-keluar', label: 'Kontrak Keluar', menu: ['kontrak-keluar'], ubah: true },
+        { id: 'kontrak-masuk', label: 'Kontrak Masuk', menu: ['kontrak-masuk'], ubah: true },
+        { id: 'e-faktur', label: 'E-Faktur (Coretax)', menu: ['e-faktur'], ubah: true },
+        { id: 'arsip-penting', label: 'Arsip Penting', menu: ['arsip-penting'], ubah: true },
+        { id: 'archive-search', label: 'Archive Search', menu: ['archive-search'], ubah: false },
+        { id: 'verifikasi-qr', label: 'Verifikasi QR', menu: ['verifikasi-qr'], ubah: false },
+        { id: 'tagihan', label: 'Tagihan & Pembayaran', menu: ['tagihan'], ubah: true },
+        { id: 'crm-notif', label: 'CRM & Notifikasi WA', menu: ['crm-notif'], ubah: true },
+        { id: 'laporan-bulanan', label: 'Laporan & Ekspor', menu: ['laporan-bulanan'], ubah: false },
+        { id: 'history-log', label: 'History Log', menu: ['history-log'], ubah: false }
+      ];
+      var subList = ['Admin', 'Staf Administrasi', 'Staf Gudang'].map(function (rl) {
+        var bw = {};
+        fList.forEach(function (f) { bw[f.id] = rl === 'Staf Gudang' ? (['dashboard', 'surat-jalan', 'archive-search'].indexOf(f.id) > -1 ? 'crud' : 'tidak') : (f.ubah ? 'crud' : 'baca'); });
+        return { id: rl, nama: rl, anggota: db.Users.filter(function (u) { return u.role === rl; }).length, bawaan: bw };
+      });
+      return { ok: true, data: { mode: 'peran', kebal: ['Super Admin'], fitur: fList, subjek: subList, atur: db.AksesPeran } };
+    }
+    if (a === 'akses.simpan') {
+      db.AksesPeran = db.AksesPeran || {};
+      Object.keys(p.atur || {}).forEach(function (k) {
+        if (p.atur[k] === null) delete db.AksesPeran[k];
+        else db.AksesPeran[k] = p.atur[k];
+      });
+      save(db); return { ok: true, data: { ok: true, atur: db.AksesPeran } };
+    }
     if (a === 'migrasi.jalankan') return { ok: true, data: { sheet: p.sheetName, dryRun: p.dryRun, totalSumber: 12, inserted: 12, skipped: 0 } };
     if (a === 'cache.clear') return { ok: true, data: { cleared: true } };
     if (a === 'system.clearModule') {

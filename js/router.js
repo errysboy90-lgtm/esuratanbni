@@ -31,6 +31,7 @@
     { id: 'laporan-bulanan', label: 'Laporan & Ekspor', icon: 'chart', roles: ['Super Admin', 'Admin'] },
     { id: 'history-log', label: 'History Log', icon: 'history', roles: ['Super Admin', 'Admin'] },
     { id: 'user-management', label: 'User Management', icon: 'users', roles: ['Super Admin'] },
+    { id: 'hak-akses', label: 'Hak Akses Role', icon: 'shield', roles: ['Super Admin'] },
     { id: 'settings', label: 'Settings & Migrasi', icon: 'settings', roles: ['Super Admin'] }
   ];
 
@@ -63,8 +64,11 @@
 
       var role = (window.Sesi.me && window.Sesi.me.role) || 'Staf Administrasi';
       var menuItem = MENU_DEF.filter(function (m) { return m.id === id; })[0];
-      if (menuItem && menuItem.roles && menuItem.roles.indexOf(role) === -1) {
-        window.toast && window.toast('Akses ditolak: menu ini khusus Super Admin.', 'err');
+      var allowed = window.App && typeof window.App.bolehMenu === 'function'
+        ? window.App.bolehMenu(menuItem)
+        : (!menuItem || !menuItem.roles || menuItem.roles.indexOf(role) > -1);
+      if (menuItem && !allowed) {
+        window.toast && window.toast('Peran Anda tidak memiliki akses ke menu ini.', 'err');
         id = 'dashboard';
         aktifId = 'dashboard';
         window.location.hash = '#/dashboard';
