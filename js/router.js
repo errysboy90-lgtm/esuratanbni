@@ -133,7 +133,7 @@
       if (paksa && Halaman[aktifId] && Halaman[aktifId].muat) {
         Halaman[aktifId].muat().forEach(function (x) {
           var k = window.Data.kunci(x[0], x[1]);
-          if (window.Data.c[k]) window.Data.c[k].basi = true;
+          if (window.Data.c[k]) { window.Data.c[k].basi = true; window.Data.c[k].tulis = true; }
         });
       }
       this.tampilkan(true);

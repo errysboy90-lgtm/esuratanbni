@@ -293,10 +293,10 @@
     setelahTulis: function (minta, hasil) {
       this.epoch++;
       var c = this.c, self = this;
-      Object.keys(c).forEach(function (k) { c[k].basi = true; c[k].tulis = true; });
+      Object.keys(c).forEach(function (k) { c[k].basi = true; });
       (hasil || []).forEach(function (r, i) {
         var q = minta && minta[i];
-        if (r && r.ok && q) self.c[self.kunci(q[0], q[1])] = { d: r.data, t: Date.now(), h: hashData(r.data) };
+        if (r && r.ok && q) self.c[self.kunci(q[0], q[1])] = { d: r.data, t: Date.now(), h: hashData(r.data), basi: false, tulis: false };
       });
     },
     hapusSemua: function () {
