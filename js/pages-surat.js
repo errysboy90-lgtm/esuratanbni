@@ -295,7 +295,8 @@
               return '<tr><td><input type="checkbox" class="sk-row-chk" value="' + esc(r.id) + '"></td><td><strong style="font-family:monospace">' + esc(r.nomor) + '</strong> <button class="btn btn-ghost btn-sm" data-copy="' + esc(r.nomor) + '" title="Salin Nomor">' + window.svgIcon('copy') + '</button></td>' +
                 '<td>' + esc(r.kode_jenis) + '</td><td>' + esc(r.perihal) + '</td><td>' + esc(window.fmtTgl(r.tanggal_terbit)) + '</td><td>' + badgeStatus(r.status) + '</td>' +
                 '<td><div style="display:flex;gap:6px">' +
-                '<button class="btn btn-secondary btn-sm" data-view-sk="' + esc(r.id) + '" title="Lihat Detail">' + window.svgIcon('eye') + '</button>' +
+                '<button class="btn btn-secondary btn-sm" data-view-sk="' + esc(r.id) + '" title="Lihat Detail / Pratinjau">' + window.svgIcon('eye') + '</button>' +
+                '<button class="btn btn-ghost btn-sm" data-print-sk="' + esc(r.id) + '" title="Cetak">' + window.svgIcon('print') + '</button>' +
                 '<button class="btn btn-ghost btn-sm" data-qr="' + esc(r.id) + '" title="Preview QR">' + window.svgIcon('qr') + '</button>' +
                 (r.status === 'Draf' ? '<button class="btn btn-primary btn-sm" data-app="' + esc(r.id) + '" title="Approve">' + window.svgIcon('check') + '</button>' : '') +
                 '<button class="btn btn-ghost btn-sm" data-edit-sk="' + esc(r.id) + '" title="Edit">' + window.svgIcon('edit') + '</button>' +
@@ -306,15 +307,14 @@
           }
           drawSk(rows);
 
-          function printSkBatch(targets) {
-            if (!targets || !targets.length) return window.toast('Pilih minimal 1 dokumen untuk dicetak.', 'err');
+          function buildSkPagesHtml(targets) {
             var br = (window.Sesi && window.Sesi.boot && window.Sesi.boot.branding) || {};
             var orgNama = br.orgName || 'PT UMKM BNI SEJAHTERA';
             var orgAlm = br.orgAddress || '';
             var orgTelp = br.orgPhone || '';
             var orgMail = br.orgEmail || '';
             var orgLogo = br.orgLogo || '';
-            var pagesHtml = targets.map(function (d, idx) {
+            return targets.map(function (d, idx) {
               var det = null;
               try { if (d.detail_json) det = JSON.parse(d.detail_json); } catch (e) {}
               var isNt = String(d.kode_jenis || '').toUpperCase() === 'NT' || (det && (det.nota || det.metode_bayar !== undefined));
@@ -429,9 +429,13 @@
                 '</div>' +
                 '</div>';
             }).join('');
+          }
+          function printSkBatch(targets) {
+            if (!targets || !targets.length) return window.toast('Pilih minimal 1 dokumen untuk dicetak.', 'err');
+            var pagesHtml = buildSkPagesHtml(targets);
             var w = window.open('', '_blank');
             if (!w) return window.toast('Izinkan popup browser untuk mencetak.', 'err');
-            w.document.write('<!DOCTYPE html><html><head><title>Cetak Batch Surat Keluar</title><style>body{font-family:Arial,sans-serif;margin:0;background:#fff;color:#0f172a}@media print{@page{size:A4 portrait;margin:12mm}}</style></head><body>' + pagesHtml + '</body></html>');
+            w.document.write('<!DOCTYPE html><html><head><title>Cetak Batch Surat Keluar</title><style>body{font-family:Arial,sans-serif;margin:0;background:#fff;color:#000}@media print{@page{size:A4 portrait;margin:12mm}}</style></head><body>' + pagesHtml + '</body></html>');
             w.document.close();
             setTimeout(function () { w.print(); }, 280);
           }
@@ -445,6 +449,10 @@
             var targets = rows.filter(function (r) { return ids.indexOf(r.id) > -1; });
             printSkBatch(targets);
           });
+          ctx.on('click', '[data-print-sk]', function (e, el) {
+            var r = rows.find(function (x) { return x.id === el.getAttribute('data-print-sk'); });
+            if (r) printSkBatch([r]);
+          });
 
           ctx.on('input', '#sk-q', function (e, el) {
             var q = el.value.toLowerCase();
@@ -454,6 +462,18 @@
           ctx.on('click', '[data-view-sk]', function (e, el) {
             var r = rows.find(function (x) { return x.id === el.getAttribute('data-view-sk'); });
             if (!r) return;
+            if (String(r.kode_jenis || '').toUpperCase() === 'NT') {
+              window.showModal('Pratinjau Nota: ' + r.nomor,
+                '<div style="background:#fff;color:#000;border-radius:8px;max-height:66vh;overflow:auto">' + buildSkPagesHtml([r]) + '</div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">' +
+                '  <button class="btn btn-ghost" onclick="closeModal()">Tutup</button>' +
+                '  <button class="btn btn-primary" id="sk-nt-modal-cetak">' + window.svgIcon('print') + ' Cetak Nota</button>' +
+                '</div>', true
+              );
+              var mc = document.getElementById('sk-nt-modal-cetak');
+              if (mc) mc.onclick = function () { printSkBatch([r]); };
+              return;
+            }
             window.showModal('Detail Surat Keluar: ' + r.nomor,
               '<div style="display:grid;gap:10px;font-size:13.5px">' +
               '  <div><span style="color:var(--text-muted)">Nomor Surat:</span><br><strong style="font-family:monospace">' + esc(r.nomor) + '</strong></div>' +
@@ -571,9 +591,9 @@
               '  <div class="field"><label>Pejabat Penandatangan</label><select id="sk-pjb" class="input">' + pjbOptsSk + '</select></div>' +
               '  <div class="field form-full"><label>Mitra / Kepada / Tujuan</label><input id="sk-tuj" class="input" placeholder="Ketik manual nama mitra / perusahaan / instansi tujuan"></div>' +
               '  <div class="field form-full"><label>Perihal Surat</label><textarea id="sk-per" class="input" rows="2" placeholder="Ringkasan perihal surat..."></textarea></div>' +
-              '  <div id="sk-nt-batch-box" class="field form-full glass-card" style="display:none;padding:16px;border-color:rgba(245,158,11,0.45);background:rgba(15,41,34,0.45)">' +
+              '  <div id="sk-nt-batch-box" class="field form-full glass-card" style="display:none;padding:16px;border-color:rgba(122,205,169,0.45);background:rgba(15,41,34,0.45)">' +
               '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
-              '      <h4 style="margin:0;color:var(--warning);font-size:14px">Form Khusus Nota Penjualan / Transaksi (NT)</h4>' +
+              '      <h4 style="margin:0;color:var(--accent);font-size:14px">Form Khusus Nota Penjualan / Transaksi (NT)</h4>' +
               '      <button type="button" class="btn btn-ghost btn-sm" id="sk-nt-preview-top">' + window.svgIcon('print') + ' Pratinjau &amp; Cetak Nota</button>' +
               '    </div>' +
               '    <div class="form-grid" style="margin-bottom:12px">' +
@@ -613,7 +633,7 @@
               '        <div class="field"><label>DPP (Rp)</label><input id="sk-nt-dpp" type="number" class="input" value="0" readonly style="min-height:34px"></div>' +
               '        <div class="field"><label>DPP Lainnya (Rp) (Otomatis 11/12 DPP)</label><input id="sk-nt-dppl" type="number" class="input" value="0" style="min-height:34px"></div>' +
               '        <div class="field"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px"><label style="margin:0">PPN 12% (Rp)</label><div style="display:flex;gap:4px"><button type="button" class="btn btn-primary btn-sm" id="sk-nt-ppn-off" style="padding:2px 8px;min-height:24px;font-size:11px">Tanpa PPN</button><button type="button" class="btn btn-ghost btn-sm" id="sk-nt-ppn-on" style="padding:2px 8px;min-height:24px;font-size:11px">Gunakan PPN</button></div></div><input id="sk-nt-ppn" type="number" class="input" value="0" readonly style="min-height:34px"></div>' +
-              '        <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;border-top:1px solid var(--warning);padding-top:8px;color:var(--warning)"><span>TOTAL AKHIR</span><span id="sk-nt-total-txt">Rp 0</span></div>' +
+              '        <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;border-top:1px solid var(--accent);padding-top:8px;color:var(--accent)"><span>TOTAL AKHIR</span><span id="sk-nt-total-txt">Rp 0</span></div>' +
               '      </div>' +
               '    </div>' +
               '    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px">' +
@@ -1494,7 +1514,7 @@
               '<td style="text-align:right;font-weight:600">' + Number(r.jumlah || 0).toLocaleString('id-ID') + '</td>' +
               '<td style="text-align:right;font-weight:600">' + Number(r.ppn || 0).toLocaleString('id-ID') + '</td>' +
               '<td style="color:var(--text-muted)">' + esc(window.fmtTgl(r.tanggal_faktur)) + '</td>' +
-              '<td><span class="badge ' + bCls + '">' + esc(stLbl) + '</span></td>' +
+              '<td><span class="badge ' + bCls + '">' + esc(stLbl) + '</span> <span class="badge ' + (String(r.status_bayar || '').toLowerCase() === 'terbayar' ? 'badge-ok' : 'badge-warn') + '">' + esc(r.status_bayar || 'Belum Bayar') + '</span></td>' +
               '<td style="text-align:right"><div style="display:inline-flex;gap:6px">' +
               (function () {
                 var sb = String(r.status_bayar || '').toLowerCase() === 'terbayar';
