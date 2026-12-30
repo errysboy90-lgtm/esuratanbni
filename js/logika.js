@@ -231,6 +231,18 @@
       db.HistoryLog.push({ id: uid('LOG'), action: 'CREATE', sheet_affected: 'SuratKeluar', field_changed: 'nomor', old_value: '', new_value: nomor, user_email: user.nama || user.username || user.email, timestamp: new Date().toISOString() });
       save(db); return { ok: true, data: rec };
     }
+    if (a === 'suratKeluar.resetNomor') {
+      if (String(user.role || '').toLowerCase() !== 'super admin') {
+        return { ok: false, error: 'FORBIDDEN', message: 'Hanya Super Admin yang dapat mereset nomor surat keluar.' };
+      }
+      var sRst = db.Settings[0];
+      var oldRst = (sRst.counter_global_sk || 0) + '/' + (sRst.counter_ba_retro || 0);
+      sRst.counter_global_sk = Math.max(0, parseInt(p && p.global_sk !== undefined ? p.global_sk : 0, 10) || 0);
+      sRst.counter_ba_retro = Math.max(0, parseInt(p && p.ba_retro !== undefined ? p.ba_retro : 0, 10) || 0);
+      db.HistoryLog.push({ id: uid('LOG'), action: 'RESET_NOMOR', sheet_affected: 'Settings', field_changed: 'counter_global_sk,counter_ba_retro', old_value: oldRst, new_value: sRst.counter_global_sk + '/' + sRst.counter_ba_retro, user_email: user.nama || user.username || user.email, timestamp: new Date().toISOString() });
+      save(db);
+      return { ok: true, data: { counter_global_sk: sRst.counter_global_sk, counter_ba_retro: sRst.counter_ba_retro } };
+    }
     if (a === 'suratKeluar.update') {
       var sk = db.SuratKeluar.find(function (x) { return x.id === p.id; });
       if (sk) Object.assign(sk, p);

@@ -435,11 +435,13 @@
 
         var body = ctx.el.querySelector('#sk-body');
         if (tab === 'surat') {
+          var isSuperAdminSk = window.Sesi && window.Sesi.me && String(window.Sesi.me.role || '').toLowerCase() === 'super admin';
           body.innerHTML =
             '<div class="glass-card">' +
             '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">' +
             '    <input id="sk-q" name="sk_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
             '    <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            (isSuperAdminSk ? '      <button class="btn btn-danger btn-sm" id="sk-reset-nomor" title="Reset Counter Nomor Surat Keluar (Khusus Super Admin)">Reset Nomor</button>' : '') +
             '      <button class="btn btn-ghost btn-sm" id="sk-print-batch">' + window.svgIcon('print') + ' Print Batch</button>' +
             '      <button class="btn btn-primary" id="sk-add">' + window.svgIcon('plus') + ' Terbitkan Surat Keluar</button>' +
             '    </div>' +
@@ -732,6 +734,35 @@
                 }
               };
             }
+          });
+          ctx.on('click', '#sk-reset-nomor', function () {
+            window.showModal('Reset Nomor Surat Keluar (Super Admin)',
+              '<p style="margin:0 0 14px;color:var(--text-muted);font-size:13.5px">Fitur ini khusus <strong>Super Admin</strong> untuk mengatur ulang counter penomoran otomatis Surat Keluar setelah masa uji coba. Isi <strong>0</strong> agar surat berikutnya mulai dari nomor <strong>001</strong>.</p>' +
+              '<div class="form-grid">' +
+              '  <div class="field"><label>Counter Terakhir Global SK (SPN, SK, NT, dll)</label><input id="rst-sk-global" type="number" min="0" class="input" value="0"></div>' +
+              '  <div class="field"><label>Counter Terakhir BA Retro (BAP, BAST, BA, MNT)</label><input id="rst-sk-ba" type="number" min="0" class="input" value="0"></div>' +
+              '</div>' +
+              '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">' +
+              '  <button class="btn btn-ghost" onclick="closeModal()">Batal</button>' +
+              '  <button class="btn btn-danger" id="btn-do-reset-sk">Reset Nomor Sekarang</button>' +
+              '</div>'
+            );
+            setTimeout(function () {
+              var btn = document.getElementById('btn-do-reset-sk');
+              if (btn) btn.onclick = function () {
+                var gVal = Math.max(0, parseInt(document.getElementById('rst-sk-global').value || '0', 10) || 0);
+                var bVal = Math.max(0, parseInt(document.getElementById('rst-sk-ba').value || '0', 10) || 0);
+                btn.disabled = true;
+                window.T('suratKeluar.resetNomor', { global_sk: gVal, ba_retro: bVal }).then(function () {
+                  window.closeModal();
+                  window.toast('Nomor urut Surat Keluar berhasil direset (mulai dari ' + String(gVal + 1).padStart(3, '0') + ')', 'ok');
+                  R.muatUlang(true);
+                }).catch(function (err) {
+                  btn.disabled = false;
+                  window.toast(err.message || 'Gagal mereset nomor surat keluar', 'err');
+                });
+              };
+            }, 30);
           });
           ctx.on('click', '#sk-add', function () {
             var pjbOptsSk = pjbs.map(function (p) {
