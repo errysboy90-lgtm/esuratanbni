@@ -292,6 +292,17 @@
       var sjRec = { id: uid('SJ'), nomor_sj: noSj, tanggal: tgl, items_json: JSON.stringify(p.items || []), penerima: p.penerima, alamat: p.alamat || '-', supir: p.supir || '-', kendaraan: p.kendaraan || '-', perihal: p.perihal || '', pejabat: p.pejabat || '', penanda_tangan: p.penanda_tangan || '', nama_penerima: p.nama_penerima || '', nama_mengetahui: p.nama_mengetahui || '', jabatan_mengetahui: p.jabatan_mengetahui || '', status: p.status || 'Siap Kirim', cetak_count: 0 };
       db.SuratJalan.push(sjRec); save(db); return { ok: true, data: sjRec };
     }
+    if (a === 'suratJalan.resetNomor') {
+      if (String(user.role || '').toLowerCase() !== 'super admin') {
+        return { ok: false, error: 'FORBIDDEN', message: 'Hanya Super Admin yang dapat mereset nomor surat jalan batch.' };
+      }
+      var sSjRst = db.Settings[0];
+      var oldSjRst = Number(sSjRst.counter_sj_batch || 0);
+      sSjRst.counter_sj_batch = Math.max(0, parseInt(p && p.sj_batch !== undefined ? p.sj_batch : 0, 10) || 0);
+      db.HistoryLog.push({ id: uid('LOG'), action: 'RESET_NOMOR', sheet_affected: 'Settings', field_changed: 'counter_sj_batch', old_value: String(oldSjRst), new_value: String(sSjRst.counter_sj_batch), user_email: user.nama || user.username || user.email, timestamp: new Date().toISOString() });
+      save(db);
+      return { ok: true, data: { counter_sj_batch: sSjRst.counter_sj_batch } };
+    }
     if (a === 'suratJalan.cetak') {
       var sj = db.SuratJalan.find(function (x) { return x.id === p.id; });
       if (sj) { sj.cetak_count = Number(sj.cetak_count || 0) + 1; sj.status = 'Dikirim'; }

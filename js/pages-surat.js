@@ -1185,11 +1185,13 @@
         if (ctx.basi()) return;
         var sjs = res[0], pjbs = res[1] || [];
         var brgs = [];
+        var isSuperAdminSj = window.Sesi && window.Sesi.me && String(window.Sesi.me.role || '').toLowerCase() === 'super admin';
         ctx.el.innerHTML =
           '<div class="glass-card">' +
           '  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px">' +
           '    <h2 style="margin:0;font-size:1rem">Daftar Surat Jalan Massal (Batch)</h2>' +
           '    <div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          (isSuperAdminSj ? '      <button class="btn btn-danger btn-sm" id="sj-reset-nomor" title="Reset Counter Nomor Surat Jalan Batch (Khusus Super Admin)">Reset Nomor</button>' : '') +
           '      <button class="btn btn-ghost btn-sm" id="sj-print-batch">' + window.svgIcon('print') + ' Print Batch / Mail Merge</button>' +
           '      <button class="btn btn-secondary btn-sm" id="sj-tpl-btn">' + window.svgIcon('download') + ' Form Template Excel (Opsional)</button>' +
           '      <button class="btn btn-primary" id="sj-new">' + window.svgIcon('plus') + ' Buat Batch Surat Jalan</button>' +
@@ -1208,6 +1210,33 @@
           '  </tbody></table></div>' +
           '</div>';
 
+        ctx.on('click', '#sj-reset-nomor', function () {
+          window.showModal('Reset Nomor Surat Jalan Batch (Super Admin)',
+            '<p style="margin:0 0 14px;color:var(--text-muted);font-size:13.5px">Fitur ini khusus <strong>Super Admin</strong> untuk mengatur ulang counter penomoran otomatis Surat Jalan Batch setelah masa uji coba. Isi <strong>0</strong> agar Surat Jalan berikutnya mulai dari nomor <strong>001</strong>.</p>' +
+            '<div class="form-grid">' +
+            '  <div class="field form-full"><label>Counter Terakhir Surat Jalan Batch (SJ)</label><input id="rst-sj-batch" type="number" min="0" class="input" value="0"></div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">' +
+            '  <button class="btn btn-ghost" onclick="closeModal()">Batal</button>' +
+            '  <button class="btn btn-danger" id="btn-do-reset-sj">Reset Nomor Sekarang</button>' +
+            '</div>'
+          );
+          setTimeout(function () {
+            var btn = document.getElementById('btn-do-reset-sj');
+            if (btn) btn.onclick = function () {
+              var sVal = Math.max(0, parseInt(document.getElementById('rst-sj-batch').value || '0', 10) || 0);
+              btn.disabled = true;
+              window.T('suratJalan.resetNomor', { sj_batch: sVal }).then(function () {
+                window.closeModal();
+                window.toast('Nomor urut Surat Jalan Batch berhasil direset (mulai dari ' + String(sVal + 1).padStart(3, '0') + ')', 'ok');
+                R.muatUlang(true);
+              }).catch(function (err) {
+                btn.disabled = false;
+                window.toast(err.message || 'Gagal mereset nomor surat jalan batch', 'err');
+              });
+            };
+          }, 30);
+        });
         ctx.on('change', '#sj-chk-all', function (e, el) {
           ctx.el.querySelectorAll('.sj-row-chk').forEach(function (c) { c.checked = el.checked; });
         });
