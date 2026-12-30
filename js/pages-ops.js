@@ -25,20 +25,20 @@
           '  <button class="btn btn-primary" id="rad-export">' + window.svgIcon('download') + ' Export Excel/PDF</button>' +
           '</div>' +
           '<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:18px">' +
-          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Total Dokumen Dipantau</div><div class="kpi-val">' + rows.length + '</div></div><div class="kpi-ico">' + window.svgIcon('contract') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Dokumen aktif &amp; kontrak</div></div>' +
-          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Sudah Kedaluwarsa (Expired)</div><div class="kpi-val" style="color:var(--error-strong)">' + expCount + '</div></div><div class="kpi-ico" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.35);color:var(--error-strong)">' + window.svgIcon('alert') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Memerlukan perpanjangan segera</div></div>' +
-          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Mendekati Tenggat (&lt; 30 Hari)</div><div class="kpi-val" style="color:var(--tertiary)">' + warnCount + '</div></div><div class="kpi-ico warn">' + window.svgIcon('history') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Prioritas tindak lanjut</div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Total Dokumen Dipantau</div><div class="kpi-val" data-kpi-target="' + rows.length + '">' + rows.length + '</div></div><div class="kpi-ico">' + window.svgIcon('contract') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Dokumen aktif &amp; kontrak</div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Sudah Kedaluwarsa (Expired)</div><div class="kpi-val" data-kpi-target="' + expCount + '" style="color:var(--error-strong)">' + expCount + '</div></div><div class="kpi-ico" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.35);color:var(--error-strong)">' + window.svgIcon('alert') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Memerlukan perpanjangan segera</div></div>' +
+          '  <div class="glass-card"><div class="kpi-top"><div><div class="kpi-lbl" style="text-transform:none;letter-spacing:0">Mendekati Tenggat (&lt; 30 Hari)</div><div class="kpi-val" data-kpi-target="' + warnCount + '" style="color:var(--tertiary)">' + warnCount + '</div></div><div class="kpi-ico warn">' + window.svgIcon('history') + '</div></div><div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Prioritas tindak lanjut</div></div>' +
           '</section>' +
           '<div class="glass-card" style="padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">' +
           '  <div style="position:relative;flex:1;min-width:220px;max-width:420px">' +
           '    <span style="position:absolute;left:11px;top:11px;color:var(--text-muted);pointer-events:none">' + window.svgIcon('search') + '</span>' +
           '    <input id="rad-q" name="rad_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari perihal atau nomor dokumen..." style="padding-left:36px">' +
           '  </div>' +
-          '  <div style="display:flex;flex-wrap:wrap;gap:8px">' +
-          '    <button class="btn btn-sm ' + (filterMode === 'semua' ? 'btn-primary' : 'btn-ghost') + '" data-rf="semua">Semua</button>' +
-          '    <button class="btn btn-sm ' + (filterMode === 'expired' ? 'btn-primary' : 'btn-ghost') + '" data-rf="expired">Expired</button>' +
-          '    <button class="btn btn-sm ' + (filterMode === 'kritis' ? 'btn-primary' : 'btn-ghost') + '" data-rf="kritis">Kritis (&lt; 7 Hari)</button>' +
-          '    <button class="btn btn-sm ' + (filterMode === 'peringatan' ? 'btn-primary' : 'btn-ghost') + '" data-rf="peringatan">Peringatan (&lt; 30 Hari)</button>' +
+          '  <div class="filter-chips">' +
+          '    <button class="filter-chip ' + (filterMode === 'semua' ? 'active' : '') + '" data-rf="semua">Semua</button>' +
+          '    <button class="filter-chip ' + (filterMode === 'expired' ? 'active' : '') + '" data-rf="expired">Expired</button>' +
+          '    <button class="filter-chip ' + (filterMode === 'kritis' ? 'active' : '') + '" data-rf="kritis">Kritis (&lt; 7 Hari)</button>' +
+          '    <button class="filter-chip ' + (filterMode === 'peringatan' ? 'active' : '') + '" data-rf="peringatan">Peringatan (&lt; 30 Hari)</button>' +
           '  </div>' +
           '</div>' +
           '<div class="glass-card" style="padding:0;overflow:hidden">' +
@@ -48,6 +48,8 @@
           '  </div>' +
           '  <div style="overflow-x:auto"><table><thead><tr><th>Perihal Dokumen</th><th>Jenis Dokumen</th><th>Nomor Dokumen</th><th>Expired Date</th><th>Hari Sisa / Status</th><th style="text-align:right">Aksi</th></tr></thead><tbody id="rad-tb"></tbody></table></div>' +
           '</div>';
+
+        if (window.animateKpiCounters) window.animateKpiCounters(ctx.el);
 
         function drawRadar() {
           var q = (ctx.el.querySelector('#rad-q').value || '').toLowerCase();
@@ -60,10 +62,15 @@
           }).slice(0, 10);
 
           ctx.el.querySelector('#rad-count').textContent = 'Menampilkan ' + list.length + ' dokumen';
-          ctx.el.querySelector('#rad-tb').innerHTML = list.map(function (r) {
+          var tb = ctx.el.querySelector('#rad-tb');
+          tb.classList.remove('filter-fade-in');
+          void tb.offsetWidth;
+          tb.classList.add('filter-fade-in');
+          tb.innerHTML = list.map(function (r) {
             var cls = r.hari_sisa < 0 ? 'badge-err' : r.hari_sisa <= 30 ? 'badge-warn' : 'badge-ok';
+            var dotCls = r.hari_sisa < 0 ? 'err' : r.hari_sisa <= 30 ? 'warn' : 'ok';
             var txt = r.hari_sisa < 0 ? 'Expired (' + r.hari_sisa + ' Hari)' : r.hari_sisa + ' Hari Lagi';
-            return '<tr><td style="font-weight:600">' + esc(r.perihal) + '</td><td style="color:var(--text-muted)">' + esc(r.jenis_dokumen) + '</td><td style="font-family:monospace">' + esc(r.nomor) + '</td><td style="color:var(--text-muted)">' + esc(window.fmtTgl(r.expired_date)) + '</td><td><span class="badge ' + cls + '">' + txt + '</span></td>' +
+            return '<tr><td style="font-weight:600">' + esc(r.perihal) + '</td><td style="color:var(--text-muted)">' + esc(r.jenis_dokumen) + '</td><td style="font-family:monospace">' + esc(r.nomor) + '</td><td style="color:var(--text-muted)">' + esc(window.fmtTgl(r.expired_date)) + '</td><td><span class="badge ' + cls + '"><span class="pulse-dot ' + dotCls + '"></span>' + txt + '</span></td>' +
               '<td style="text-align:right"><button class="btn btn-ghost btn-sm" data-view-rad="' + esc(r.id) + '">' + window.svgIcon('eye') + ' View</button></td></tr>';
           }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">Tidak ada dokumen yang sesuai filter.</td></tr>';
         }
@@ -74,9 +81,7 @@
           filterMode = el.getAttribute('data-rf');
           ctx.state.filter = filterMode;
           ctx.el.querySelectorAll('[data-rf]').forEach(function (b) {
-            var on = b.getAttribute('data-rf') === filterMode;
-            b.classList.toggle('btn-primary', on);
-            b.classList.toggle('btn-ghost', !on);
+            b.classList.toggle('active', b.getAttribute('data-rf') === filterMode);
           });
           drawRadar();
         });

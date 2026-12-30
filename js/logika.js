@@ -170,6 +170,16 @@
         });
       }
       cm(db.SuratMasuk, 'tanggal'); cm(db.SuratKeluar, 'tanggal_terbit'); cm(db.SuratJalan, 'tanggal'); cm(db.EFaktur, 'tanggal_faktur');
+      var dailyAct = {};
+      function cd(arr, f) {
+        (arr || []).forEach(function (r) {
+          var dt = String(r[f] || '').trim(); if (!dt) return;
+          var iso = dt.match(/^(\d{4}-\d{2}-\d{2})/);
+          var key = iso ? iso[1] : (isNaN(new Date(dt).getTime()) ? '' : new Date(dt).toISOString().slice(0, 10));
+          if (key) dailyAct[key] = (dailyAct[key] || 0) + 1;
+        });
+      }
+      cd(db.SuratMasuk, 'tanggal'); cd(db.SuratKeluar, 'tanggal_terbit'); cd(db.SuratJalan, 'tanggal'); cd(db.EFaktur, 'tanggal_faktur'); cd(db.HistoryLog, 'timestamp');
       var expC = rad2.filter(function (x) { return x.hari_sisa < 0; }).length;
       var drfC = db.SuratKeluar.filter(function (x) { return String(x.status).toLowerCase() === 'draf'; }).length +
                  db.SuratJalan.filter(function (x) { return String(x.status).toLowerCase() === 'siap kirim'; }).length;
@@ -186,6 +196,7 @@
             warningCount: rad2.filter(function (x) { return x.hari_sisa >= 0 && x.hari_sisa <= 30; }).length
           },
           monthlyTrend: mt,
+          dailyActivity: dailyAct,
           statusDist: { aktif: aktC, draf: drfC, expired: expC },
           radarTop10: rad2.slice(0, 10),
           recentLogs: db.HistoryLog.slice(-6).reverse()
