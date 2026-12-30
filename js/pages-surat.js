@@ -443,7 +443,7 @@
             '    <input id="sk-q" name="sk_search" autocomplete="new-password" readonly onfocus="this.removeAttribute(\'readonly\')" data-lpignore="true" class="input" placeholder="Cari nomor / perihal..." style="max-width:300px">' +
             '    <div style="display:flex;gap:8px;flex-wrap:wrap">' +
             (isSuperAdminSk ? '      <button class="btn btn-danger btn-sm" id="sk-reset-nomor" title="Reset Counter Nomor Surat Keluar (Khusus Super Admin)">Reset Nomor</button>' : '') +
-            '      <button class="btn btn-ghost btn-sm" id="sk-print-batch">' + window.svgIcon('print') + ' Print Batch</button>' +
+            '      <button class="btn btn-secondary btn-sm" id="sk-print-batch">' + window.svgIcon('print') + ' Cetak Pilih</button>' +
             '      <button class="btn btn-primary" id="sk-add">' + window.svgIcon('plus') + ' Terbitkan Surat Keluar</button>' +
             '    </div>' +
             '  </div>' +
@@ -600,13 +600,21 @@
             setTimeout(function () { w.print(); }, 280);
           }
 
+          function syncSkPrintBtn() {
+            var cnt = ctx.el.querySelectorAll('.sk-row-chk:checked').length;
+            var btn = ctx.el.querySelector('#sk-print-batch');
+            if (btn) btn.innerHTML = window.svgIcon('print') + (cnt ? ' Cetak Pilih (' + cnt + ')' : ' Cetak Pilih');
+          }
           ctx.on('change', '#sk-chk-all', function (e, el) {
             ctx.el.querySelectorAll('.sk-row-chk').forEach(function (c) { c.checked = el.checked; });
+            syncSkPrintBtn();
           });
+          ctx.on('change', '.sk-row-chk', syncSkPrintBtn);
           ctx.on('click', '#sk-print-batch', function () {
             var ids = [];
             ctx.el.querySelectorAll('.sk-row-chk:checked').forEach(function (c) { ids.push(c.value); });
             var targets = rows.filter(function (r) { return ids.indexOf(r.id) > -1; });
+            if (!targets.length) return window.toast('Centang minimal 1 surat untuk dicetak sekaligus.', 'err');
             printSkBatch(targets);
           });
           ctx.on('click', '[data-print-sk]', function (e, el) {
@@ -648,7 +656,7 @@
           ctx.on('click', '[data-del-sk]', function (e, el) {
             var id = el.getAttribute('data-del-sk');
             modalHapus('Surat Keluar ' + id, function () {
-              window.T('suratKeluar.delete', { id: id }).then(function () { window.toast('Surat Keluar dihapus', 'ok'); R.muatUlang(true); });
+              window.T('suratKeluar.delete', { id: id }, { sesudah: [['suratKeluar.list', {}]] }).then(function () { window.toast('Surat Keluar dihapus', 'ok'); R.muatUlang(true); });
             });
           });
           ctx.on('click', '[data-cancel-sk]', function (e, el) {
@@ -662,12 +670,12 @@
               var b = document.getElementById('cf-cancel-sk');
               if (b) b.onclick = function () {
                 window.closeModal();
-                window.T('suratKeluar.cancel', { id: r.id }).then(function () { window.toast('Nomor ' + r.nomor + ' dibatalkan', 'ok'); R.muatUlang(true); });
+                window.T('suratKeluar.cancel', { id: r.id }, { sesudah: [['suratKeluar.list', {}]] }).then(function () { window.toast('Nomor ' + r.nomor + ' dibatalkan', 'ok'); R.muatUlang(true); });
               };
             }, 30);
           });
           ctx.on('click', '[data-app]', function (e, el) {
-            window.T('suratKeluar.approve', { id: el.getAttribute('data-app') }).then(function () {
+            window.T('suratKeluar.approve', { id: el.getAttribute('data-app') }, { sesudah: [['suratKeluar.list', {}]] }).then(function () {
               window.toast('Dokumen disetujui & aktif!', 'ok'); R.muatUlang(true);
             });
           });
@@ -1049,7 +1057,7 @@
                   perihal: document.getElementById('sk-per').value || (sel.value === 'NT' ? 'Nota Penjualan / Transaksi' : ''),
                   tujuan: document.getElementById('sk-tuj').value,
                   detail_json: ntBaseDet ? JSON.stringify(ntBaseDet) : ''
-                }));
+                }), { sesudah: [['suratKeluar.list', {}]] });
                 window.closeModal();
                 window.toast('Terbit: ' + created.nomor, 'ok');
                 R.muatUlang(true);
@@ -1067,11 +1075,12 @@
               '  <div class="field"><label>Status</label><select id="esk-st" class="input">' +
               ['Draf', 'Aktif', 'Dibatalkan'].map(function (st) { return '<option ' + (r.status === st ? 'selected' : '') + '>' + st + '</option>'; }).join('') +
               '  </select></div>' +
-              '  <div class="field form-full"><label>Perihal</label><input id="esk-per" class="input" value="' + esc(r.perihal) + '"></div>' +
+              '  <div class="field form-full"><label>Perihal</label><textarea id="esk-per" class="input" rows="3">' + esc(r.perihal) + '</textarea></div>' +
               '  <div class="field form-full"><label>Tujuan / Penerima</label><input id="esk-tuj" class="input" value="' + esc(r.tujuan || '') + '"></div>' +
               '  <div class="field form-full"><label>Unggah PDF Final (Max 15 MB)</label><input id="esk-file" type="file" class="input"></div>' +
               '</div>' +
-              '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="esk-save">Simpan &amp; Terbitkan</button></div>'
+              '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px"><button class="btn btn-ghost" onclick="closeModal()">Batal</button><button class="btn btn-primary" id="esk-save">Simpan &amp; Terbitkan</button></div>',
+              true
             );
             document.getElementById('esk-save').onclick = async function () {
               try {
@@ -1082,7 +1091,7 @@
                   id: r.id, perihal: document.getElementById('esk-per').value,
                   tujuan: document.getElementById('esk-tuj').value,
                   status: document.getElementById('esk-st').value, file_path: fp
-                });
+                }, { sesudah: [['suratKeluar.list', {}]] });
                 window.closeModal(); window.toast('Surat Keluar diperbarui!', 'ok'); R.muatUlang(true);
               } catch (err) {
                 window.toast('Gagal unggah/simpan: ' + (err.message || err), 'err');
@@ -1224,7 +1233,7 @@
           '    <h2 style="margin:0;font-size:1rem">Daftar Surat Jalan Massal (Batch)</h2>' +
           '    <div style="display:flex;gap:8px;flex-wrap:wrap">' +
           (isSuperAdminSj ? '      <button class="btn btn-danger btn-sm" id="sj-reset-nomor" title="Reset Counter Nomor Surat Jalan Batch (Khusus Super Admin)">Reset Nomor</button>' : '') +
-          '      <button class="btn btn-ghost btn-sm" id="sj-print-batch">' + window.svgIcon('print') + ' Print Batch / Mail Merge</button>' +
+          '      <button class="btn btn-secondary btn-sm" id="sj-print-batch">' + window.svgIcon('print') + ' Cetak Pilih</button>' +
           '      <button class="btn btn-secondary btn-sm" id="sj-tpl-btn">' + window.svgIcon('download') + ' Form Template Excel (Opsional)</button>' +
           '      <button class="btn btn-primary" id="sj-new">' + window.svgIcon('plus') + ' Buat Batch Surat Jalan</button>' +
           '    </div>' +
@@ -1269,9 +1278,16 @@
             };
           }, 30);
         });
+        function syncSjPrintBtn() {
+          var cnt = ctx.el.querySelectorAll('.sj-row-chk:checked').length;
+          var btn = ctx.el.querySelector('#sj-print-batch');
+          if (btn) btn.innerHTML = window.svgIcon('print') + (cnt ? ' Cetak Pilih (' + cnt + ')' : ' Cetak Pilih');
+        }
         ctx.on('change', '#sj-chk-all', function (e, el) {
           ctx.el.querySelectorAll('.sj-row-chk').forEach(function (c) { c.checked = el.checked; });
+          syncSjPrintBtn();
         });
+        ctx.on('change', '.sj-row-chk', syncSjPrintBtn);
         function buildSjPrintHtml(targets) {
           var brd = (window.Sesi && window.Sesi.boot && window.Sesi.boot.branding) || {};
           var orgName = brd.orgName || 'PT UMKM BNI SEJAHTERA';
@@ -1345,8 +1361,8 @@
         ctx.on('click', '#sj-print-batch', function () {
           var selIds = [];
           ctx.el.querySelectorAll('.sj-row-chk:checked').forEach(function (c) { selIds.push(c.value); });
-          var targets = selIds.length ? sjs.filter(function (x) { return selIds.indexOf(x.id) > -1; }) : sjs;
-          if (!targets.length) return window.toast('Belum ada Surat Jalan untuk dicetak.', 'err');
+          if (!selIds.length) return window.toast('Centang minimal 1 Surat Jalan untuk dicetak sekaligus.', 'err');
+          var targets = sjs.filter(function (x) { return selIds.indexOf(x.id) > -1; });
           openSjPrintPreview(targets);
         });
 
@@ -1553,7 +1569,7 @@
                 alamat: document.getElementById('sj-alm').value,
                 supir: document.getElementById('sj-sup').value,
                 kendaraan: document.getElementById('sj-kend').value
-              }));
+              }), { sesudah: [['suratJalan.list', {}], ['suratKeluar.list', {}]] });
               window.closeModal();
               var msgSj = (sj.id ? 'Surat Jalan diperbarui: ' : 'Batch SJ Tersimpan: ') + created.nomor_sj + (created.nota_nomor ? ' & Nota ' + created.nota_nomor + ' otomatis dibuat!' : '');
               window.toast(msgSj, 'ok');

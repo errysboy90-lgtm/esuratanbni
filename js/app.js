@@ -208,10 +208,10 @@
 
       window.API.hangatkan('admin');
       window.Router.pasangPrefetch();
-      // Turbo2 §4.4: prefetch 5 menu teratas sesuai peran saat idle agar GAS tidak jenuh
+      // Turbo2 §4.4: prefetch 4 menu utama paling ringan sesuai peran saat idle agar GAS tidak jenuh
       var roleMenus = window.Router.MENU_DEF.filter(function (m) {
-        return m.id && (!m.roles || m.roles.indexOf(me.role) !== -1);
-      }).slice(0, 5);
+        return m.id && m.id !== 'studio-dokumen' && (!m.roles || m.roles.indexOf(me.role) !== -1);
+      }).slice(0, 4);
       var topCalls = [];
       roleMenus.forEach(function (m) {
         var h = window.Router.getHalaman(m.id);

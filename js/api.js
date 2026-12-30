@@ -220,7 +220,7 @@
   }, 600);
 
   var Data = {
-    c: {}, inflight: {}, epoch: 0, dipakai: {}, antre: null, SEGAR: 60000,
+    c: {}, inflight: {}, epoch: 0, dipakai: {}, antre: null, SEGAR: 90000,
     kunci: function (a, p) { return a + '|' + JSON.stringify(p || {}); },
     ambil: function (a, p, o) {
       o = o || {};
@@ -327,7 +327,7 @@
           .forEach(function (k) { o[k] = Data.c[k]; });
         sessionStorage.setItem('swr_' + Sesi.uid, JSON.stringify(o));
       } catch (e) {}
-    }, 1200),
+    }, 350),
     pulihkanSesi: function () {
       try {
         var o = JSON.parse(sessionStorage.getItem('swr_' + Sesi.uid) || '{}');

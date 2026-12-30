@@ -131,9 +131,11 @@
       var cur = document.querySelector('#isi-utama > .isi-hal');
       if (cur) cur.classList.add('memuat-ulang');
       if (paksa && Halaman[aktifId] && Halaman[aktifId].muat) {
+        var nowMs = Date.now();
         Halaman[aktifId].muat().forEach(function (x) {
           var k = window.Data.kunci(x[0], x[1]);
-          if (window.Data.c[k]) { window.Data.c[k].basi = true; window.Data.c[k].tulis = true; }
+          var ent = window.Data.c[k];
+          if (ent && (ent.basi || (nowMs - ent.t > 2000))) { ent.basi = true; ent.tulis = true; }
         });
       }
       this.tampilkan(true);
