@@ -290,7 +290,32 @@
         }
       });
       var sjRec = { id: uid('SJ'), nomor_sj: noSj, tanggal: tgl, items_json: JSON.stringify(p.items || []), penerima: p.penerima, alamat: p.alamat || '-', supir: p.supir || '-', kendaraan: p.kendaraan || '-', perihal: p.perihal || '', pejabat: p.pejabat || '', penanda_tangan: p.penanda_tangan || '', nama_penerima: p.nama_penerima || '', nama_mengetahui: p.nama_mengetahui || '', jabatan_mengetahui: p.jabatan_mengetahui || '', status: p.status || 'Siap Kirim', cetak_count: 0 };
-      db.SuratJalan.push(sjRec); save(db); return { ok: true, data: sjRec };
+      db.SuratJalan.push(sjRec);
+      if (p.auto_nota) {
+        var sNt = db.Settings[0];
+        var seqNt = ++sNt.counter_global_sk;
+        var dNt = new Date(tgl);
+        var noNt = pad3(seqNt) + '/NT/' + sNt.org_code + '/' + ROMAWI[dNt.getMonth()] + '/' + dNt.getFullYear();
+        var perNt = p.perihal || ('Nota Pengiriman ' + noSj + ' - ' + p.penerima);
+        var qrNt = noNt + '|' + Math.floor(Date.now() / 1000) + '|' + perNt + '|DEMO_HMAC_VALID';
+        var expNt = new Date(dNt.getTime() + 365 * 86400000).toISOString().slice(0, 10);
+        var ntDetail = JSON.stringify({
+          metode_bayar: 'Transfer Bank', status_bayar: 'Belum Lunas',
+          alamat: p.alamat || '-', telp: p.telp || '', no_po: noSj,
+          catatan: '1. Barang yang sudah dibeli tidak dapat dikembalikan atau ditukar tanpa persetujuan.\n2. Komplain kerusakan atau kekurangan barang maksimal 1x24 jam setelah barang diterima.\n3. Nota ini merupakan bukti pembayaran yang sah.',
+          transfer: '', diskon: 0, dp: 0, dpp: 0, dpp_lainnya: 0, ppn: 0, use_ppn: false, subtotal: 0, total: 0,
+          nama_penerima: p.nama_penerima || p.penerima || '', mengetahui: p.nama_mengetahui || '', ttd: p.penanda_tangan || '',
+          items: (p.items || []).map(function (it) { return { nama: it.nama_material || it.deskripsi || '-', qty: Number(it.qty || 1), satuan: it.satuan || 'Unit', harga: Number(it.harga || 0), subtotal: Number(it.qty || 1) * Number(it.harga || 0) }; }),
+          sumber_sj: noSj
+        });
+        var recNt = { id: uid('SK'), nomor: noNt, jenis: 'NT', kode_jenis: 'NT', tanggal_terbit: tgl, perihal: perNt, tujuan: p.penerima, unit: user.unit, penerbit: p.pejabat || user.nama, status: 'Aktif', file_path: '', detail_json: ntDetail, qr_code_data: qrNt, expired_date: expNt };
+        db.SuratKeluar.push(recNt);
+        db.Archive.push(Object.assign({}, recNt, { qr_code: qrNt, verifikasi_count: 0 }));
+        db.HistoryLog.push({ id: uid('LOG'), action: 'CREATE', sheet_affected: 'SuratKeluar', field_changed: 'nomor', old_value: '', new_value: noNt + ' (Auto SJ)', user_email: user.nama || user.username || user.email, timestamp: new Date().toISOString() });
+        sjRec.nota_nomor = noNt;
+        sjRec.nota_id = recNt.id;
+      }
+      save(db); return { ok: true, data: sjRec };
     }
     if (a === 'suratJalan.resetNomor') {
       if (String(user.role || '').toLowerCase() !== 'super admin') {

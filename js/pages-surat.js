@@ -414,16 +414,17 @@
   // 3. SURAT KELUAR + DOC ENGINE
   R.daftar('surat-keluar', {
     judul: 'Surat Keluar & Template Doc Engine',
-    muat: function () { return [['suratKeluar.list', {}], ['de.template.list', {}], ['de.dokumen.list', {}], ['de.pejabat.list', {}]]; },
+    muat: function () { return [['suratKeluar.list', {}], ['de.template.list', {}], ['de.dokumen.list', {}], ['de.pejabat.list', {}], ['suratJalan.list', {}]]; },
     render: function (ctx) {
       return Promise.all([
         window.Q('suratKeluar.list', {}),
         window.Q('de.template.list', {}),
         window.Q('de.dokumen.list', {}),
-        window.Q('de.pejabat.list', {})
+        window.Q('de.pejabat.list', {}),
+        window.Q('suratJalan.list', {})
       ]).then(function (res) {
         if (ctx.basi()) return;
-        var rows = res[0], tpls = res[1], deDocs = res[2], pjbs = res[3] || [];
+        var rows = res[0], tpls = res[1], deDocs = res[2], pjbs = res[3] || [], sjListSk = res[4] || [];
         var tab = ctx.state.tab || 'surat';
 
         ctx.el.innerHTML =
@@ -784,6 +785,12 @@
               '      <h4 style="margin:0;color:var(--accent);font-size:14px">Form Khusus Nota Penjualan / Transaksi (NT)</h4>' +
               '      <button type="button" class="btn btn-ghost btn-sm" id="sk-nt-preview-top">' + window.svgIcon('print') + ' Pratinjau &amp; Cetak Nota</button>' +
               '    </div>' +
+              '    <div class="field" style="margin-bottom:12px">' +
+              '      <label>Tarik Data Otomatis dari Surat Jalan (Opsional)</label>' +
+              '      <select id="sk-nt-from-sj" class="input"><option value="">-- Ketik Manual / Pilih Nomor Surat Jalan --</option>' +
+              sjListSk.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc(s.nomor_sj + ' — ' + (s.penerima || '-')) + '</option>'; }).join('') +
+              '      </select>' +
+              '    </div>' +
               '    <div class="form-grid" style="margin-bottom:12px">' +
               '      <div class="glass-card" style="padding:12px"><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:8px">INFORMASI TRANSAKSI</div>' +
               '        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
@@ -870,15 +877,16 @@
               document.getElementById('sk-nt-ppn').value = ppn;
               document.getElementById('sk-nt-total-txt').textContent = rp(dpp + ppn);
             }
-            function addNtMatRow() {
+            function addNtMatRow(it) {
+              it = it || {};
               var row = document.createElement('div');
               row.className = 'sk-nt-mat-row';
               row.style.cssText = 'display:grid;grid-template-columns:2.2fr 64px 72px 110px 100px 34px;gap:6px;align-items:center';
               row.innerHTML =
-                '<input class="input ntm-nama" placeholder="Nama barang & spesifikasi" style="min-height:34px">' +
-                '<input type="number" class="input ntm-qty" value="1" min="1" style="min-height:34px">' +
-                '<input class="input ntm-sat" value="Pcs" style="min-height:34px">' +
-                '<input type="number" class="input ntm-hrg" value="0" min="0" style="min-height:34px">' +
+                '<input class="input ntm-nama" value="' + esc(it.nama || it.nama_material || it.deskripsi || '') + '" placeholder="Nama barang & spesifikasi" style="min-height:34px">' +
+                '<input type="number" class="input ntm-qty" value="' + esc(it.qty || 1) + '" min="1" style="min-height:34px">' +
+                '<input class="input ntm-sat" value="' + esc(it.satuan || 'Pcs') + '" style="min-height:34px">' +
+                '<input type="number" class="input ntm-hrg" value="' + esc(it.harga || 0) + '" min="0" style="min-height:34px">' +
                 '<span class="ntm-sub" style="font-size:12px;font-weight:600;text-align:right">Rp 0</span>' +
                 '<button type="button" class="btn btn-danger btn-sm ntm-del" style="min-height:34px;padding:0">&times;</button>';
               row.querySelector('.ntm-qty').oninput = hitungNt;
@@ -889,7 +897,31 @@
               ntMatWrap.appendChild(row);
             }
             addNtMatRow();
-            document.getElementById('sk-nt-add-mat').onclick = addNtMatRow;
+            var selFromSj = document.getElementById('sk-nt-from-sj');
+            if (selFromSj) {
+              selFromSj.onchange = function () {
+                var picked = sjListSk.find(function (s) { return s.id === selFromSj.value; });
+                if (!picked) return;
+                if (picked.tanggal) document.getElementById('sk-tgl').value = String(picked.tanggal).slice(0, 10);
+                if (picked.penerima) document.getElementById('sk-tuj').value = picked.penerima;
+                document.getElementById('sk-per').value = picked.perihal || ('Nota Pengiriman ' + picked.nomor_sj + ' - ' + (picked.penerima || ''));
+                document.getElementById('sk-nt-alm').value = picked.alamat || '';
+                document.getElementById('sk-nt-po').value = picked.nomor_sj || '';
+                document.getElementById('sk-nt-np').value = picked.nama_penerima || picked.penerima || '';
+                if (picked.pejabat) document.getElementById('sk-pjb').value = picked.pejabat;
+                if (picked.nama_mengetahui) document.getElementById('sk-nt-nm').value = picked.nama_mengetahui;
+                if (picked.penanda_tangan) document.getElementById('sk-nt-ttd').value = picked.penanda_tangan;
+                var sjItems = [];
+                try { sjItems = JSON.parse(picked.items_json || '[]'); } catch (e) {}
+                if (sjItems.length && ntMatWrap) {
+                  ntMatWrap.innerHTML = '';
+                  sjItems.forEach(function (it) { addNtMatRow(it); });
+                }
+                hitungNt();
+                window.toast('Data Nota diisi otomatis dari ' + picked.nomor_sj, 'ok');
+              };
+            }
+            document.getElementById('sk-nt-add-mat').onclick = function () { addNtMatRow({}); };
             document.getElementById('sk-nt-diskon').oninput = hitungNt;
             document.getElementById('sk-nt-dp').oninput = hitungNt;
             document.getElementById('sk-nt-dppl').oninput = function () {
@@ -1425,6 +1457,7 @@
             '        <textarea id="sj-mm-lines" class="input" rows="4" placeholder="PT PLN UP2K Kalsel | Jl. Panglima Batur | DA 1001 AA | Budi&#10;PT PLN UP2K Kalteng | Jl. Tjilik Riwut | KH 2002 BB | Andi"></textarea>' +
             '      </div>' +
             '    </div>' +
+            (!sj.id ? '    <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-top:10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(122,205,169,0.35);background:rgba(122,205,169,0.08)"><input type="checkbox" id="sj-auto-nota" checked> <span><strong>Terhubung ke Nota (NT)</strong> &mdash; Otomatis buat &amp; isi Nota di Surat Keluar dari Surat Jalan ini</span></label>' : '') +
             '  </div>' +
             '</div>' +
             '<div style="display:flex;justify-content:flex-start;gap:10px;margin-top:16px">' +
@@ -1480,6 +1513,7 @@
                 keterangan: rw.querySelector('.sm-ket').value || ''
               });
             });
+            var autoNotaChk = document.getElementById('sj-auto-nota');
             var basePayload = {
               tanggal: document.getElementById('sj-tgl').value,
               perihal: document.getElementById('sj-per').value,
@@ -1489,6 +1523,7 @@
               nama_mengetahui: document.getElementById('sj-nm').value,
               jabatan_mengetahui: document.getElementById('sj-jm').value,
               status: statusAwal,
+              auto_nota: !sj.id && !!(autoNotaChk && autoNotaChk.checked),
               items: items
             };
             try {
@@ -1520,7 +1555,8 @@
                 kendaraan: document.getElementById('sj-kend').value
               }));
               window.closeModal();
-              window.toast((sj.id ? 'Surat Jalan diperbarui: ' : 'Batch SJ Tersimpan: ') + created.nomor_sj, 'ok');
+              var msgSj = (sj.id ? 'Surat Jalan diperbarui: ' : 'Batch SJ Tersimpan: ') + created.nomor_sj + (created.nota_nomor ? ' & Nota ' + created.nota_nomor + ' otomatis dibuat!' : '');
+              window.toast(msgSj, 'ok');
               R.muatUlang(true);
             } catch (err) { window.toast(err.message, 'err'); }
           }
